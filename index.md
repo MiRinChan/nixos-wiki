@@ -5,7 +5,8 @@
 </style>
 
 <img
-  src="logo-300.jpg"
+  src="logo-150.jpg"
+  srcset="logo-150.jpg 1.5x, logo-200.jpg 2x, logo-300.jpg 3x"
   alt="NixOS Logo"
   align='right'
   width="100"

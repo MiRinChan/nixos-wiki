@@ -1,0 +1,947 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>NixOS Wiki zh-CN</title>
+    <meta name="description" content="米凛的 NixOS中文维基 NixOS 是一个基于 Nix包管理器 的 GNU/Linux 发行版，具有独特的包管理和系统配置方式。 词条 你可以用 Control + F 来快速的搜索。 三月一月 FAQ FAQ/为什么 NixOSCN.org？ NVIDIA 没有你想要的词条？何不动手新建： 词…" />
+    <link rel="canonical" href="https://nixoscn.org/" />
+    <meta property="og:title" content="NixOS Wiki zh-CN" />
+    <meta property="og:description" content="米凛的 NixOS中文维基 NixOS 是一个基于 Nix包管理器 的 GNU/Linux 发行版，具有独特的包管理和系统配置方式。 词条 你可以用 Control + F 来快速的搜索。 三月一月 FAQ FAQ/为什么 NixOSCN.org？ NVIDIA 没有你想要的词条？何不动手新建： 词…" />
+    <meta property="og:type" content="article" />
+    <meta property="og:url" content="https://nixoscn.org/" />
+    <meta property="og:site_name" content="NixOS Wiki zh-CN" />
+    
+    <style>
+/* The wiki program. Provide a simple markdown-based wiki with a static site generator for easy hosting on GitHub Pages or similar platforms.
+// Copyright (C) 2026 MiRinChan
+// This program is free software; you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation; either version 2 of the License, or
+// (at your option) any later version.
+// 
+// This program is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.See the
+// GNU General Public License for more details.
+// 
+// You should have received a copy of the GNU General Public License along
+// with this program; if not, see < https://www.gnu.org/licenses/>.
+*/
+
+:root {
+  --main: #154fb3;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --main: #92baff;
+  }
+}
+
+body {
+  max-inline-size: 46em;
+  margin: 0 auto;
+  padding: 1em;
+  text-autospace: normal;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+  color: #24292e;
+  background-color: #ffffff;
+}
+
+@media (prefers-color-scheme: dark) {
+  body {
+    color: #e6edf3;
+    background-color: #0d1117;
+  }
+}
+
+h1,
+h2,
+h3 {
+  font-weight: bolder;
+  font-family: serif;
+}
+
+h4,
+h5,
+h6 {
+  font-weight: bold;
+  font-family: sans-serif;
+}
+
+hr {
+  border: none;
+  border-block-start: 1px solid
+    color-mix(in oklch, var(--main), transparent 30%);
+  margin: 1em 0;
+}
+
+img, video {
+  max-inline-size: 100%;
+  block-size: auto;
+}
+
+blockquote {
+  border-inline-start: 4px solid
+    color-mix(in oklch, var(--main), transparent 10%);
+  padding-inline-start: 1em;
+  margin: 1em 0;
+  border-radius: 0.25em;
+}
+
+code {
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 0.85em;
+  padding: 0.2em 0.4em;
+  border-radius: 6px;
+  background-color: rgba(175, 184, 193, 0.2);
+}
+
+@media (prefers-color-scheme: dark) {
+  code {
+    background-color: rgba(110, 118, 129, 0.4);
+  }
+}
+
+pre {
+  margin: 0;
+  overflow-x: auto;
+}
+
+pre code {
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  font-size: 0.85em;
+}
+
+header.autoInject nav {
+  font: bold 1.25em serif;
+}
+
+header.autoInject h1 {
+  margin-block: 0.25em;
+  line-height: 1.35;
+}
+
+:focus-visible {
+  outline: 3px solid var(--main);
+  outline-offset: 3px;
+}
+
+.code-container pre:focus-visible, .table-scroll:focus-visible {
+  outline-offset: -3px;
+}
+
+.table-scroll {
+  overflow-x: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skip-link:any-link, .toc-toggle, .toc-collapse-toggle::after {
+    transition: none;
+  }
+}
+
+@media (forced-colors: active) {
+  :focus-visible {
+    outline-color: Highlight !important;
+  }
+  .toc a:any-link {
+    color: LinkText;
+  }
+}
+
+/* Table styles */
+table {
+  inline-size: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  margin: 1em 0;
+  font-size: 0.95em;
+  border-radius: 0.5em;
+  overflow: clip;
+}
+
+table thead tr:first-child th:first-child {
+  border-start-start-radius: 0.5em;
+}
+
+table thead tr:first-child th:last-child {
+  border-start-end-radius: 0.5em;
+}
+
+table tbody tr:last-child td:first-child {
+  border-end-start-radius: 0.5em;
+}
+
+table tbody tr:last-child td:last-child {
+  border-end-end-radius: 0.5em;
+}
+
+th,
+td {
+  border: 1px solid color-mix(in oklch, var(--main), transparent 70%);
+  padding: 0.5em 0.75em;
+}
+
+th {
+  background: color-mix(in oklch, var(--main), transparent 85%);
+  font-weight: bold;
+  font-family: sans-serif;
+}
+
+tr:nth-child(even) {
+  background: color-mix(in oklch, var(--main), transparent 98%);
+}
+
+tr:hover {
+  background: color-mix(in oklch, var(--main), transparent 97%);
+}
+
+a {
+  color: var(--main);
+  text-decoration: none;
+}
+
+a,
+a:link {
+  color: var(--main);
+  text-decoration: underline;
+}
+
+a:visited {
+  color: #633594;
+}
+
+@media (prefers-color-scheme: dark) {
+  a:visited {
+    color: #d4b5ff;
+  }
+}
+
+input:not([type="submit"]) {
+  /* layout */
+  display: inline-block;
+
+
+  font-size: 1em;
+  max-inline-size: 100%;
+  color: black;
+  vertical-align: baseline;
+  line-height: normal;
+  box-sizing: border-box;
+
+  /* box */
+  background-color: white;
+  border: 1px solid #737373;
+  border-radius: 6px;
+  padding-block: 0.2em;
+  padding-block-start: 0.23em;
+  padding-inline: 0.5em;
+
+  caret-color: #0a84ff;
+}
+
+button,
+input[type="submit"] {
+  /* layout */
+  display: inline-block;
+  margin: 0;
+  font-size: 1em;
+  color: #000000;
+  text-align: center;
+  --btn-bg: #e4e4e4;
+  background-color: var(--btn-bg);
+  border: 1px solid #FFFFFF;
+  border-radius: 999px;
+  padding-block: 0.35em;
+  padding-block-end: 0.37em;
+  padding-inline: 1em;
+  box-sizing: border-box;
+}
+
+button:active,
+input[type="submit"]:active {
+  background-color: color-mix(in oklab, var(--btn-bg) 85%, white 15%); 
+  @media (prefers-color-scheme: dark) {
+    background-color: color-mix(in oklab, var(--btn-bg) 85%, black 15%);
+  }
+}
+
+/* input :focus — blue outline as seen in photo */
+input:not([type="submit"]):focus {
+  border-color: #0a84ff; /* -apple-system-blue */
+  box-shadow: 0 0 0 3px rgba(10, 132, 255, 0.25);
+}
+
+@media (prefers-color-scheme: dark) {
+  input:not([type="submit"]) {
+    color: #e6edf3;
+    background-color: #161b22;
+    border-color: #828c98;
+  }
+
+  button,
+  input[type="submit"] {
+    color: #e6edf3;
+    border-color: #828c98;
+    --btn-bg: #21262d;
+  }
+}
+
+#newEntryForm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5em;
+}
+
+/* Text browsers can show the example even without placeholder support. */
+#newEntryForm label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+#newEntryInput {
+  inline-size: 20em;
+  min-block-size: 24px;
+  font-size: 0.7em;
+}
+
+#newEntryInput::placeholder {
+  color: color-mix(in srgb, currentColor 75%, transparent);
+  opacity: 1;
+}
+
+#newEntryForm input[type="submit"] {
+  appearance: none;
+  font-size: 0.64em;
+  min-block-size: 24px;
+}
+
+/* Skip link — visually hidden until focused via keyboard */
+.skip-link:any-link {
+  position: fixed;
+  left: 0.5em;
+  top: -3em;
+  z-index: 2000;
+  padding: 0.4em 0.8em;
+  background-color: #154fb3;
+  color: #ffffff;
+  border-radius: 6px;
+  transition: top 0.15s ease;
+}
+
+.skip-link:any-link:focus {
+  top: 0.5em;
+}
+
+/* ===== TOC (Table of Contents) ===== */
+
+:root {
+  --toc-width: 14em;
+}
+
+.toc {
+  font-size: 0.85em;
+  line-height: 1.6;
+}
+
+.toc-header {
+  display: none;
+}
+
+.toc-collapse-toggle {
+  inline-size: 100%;
+  min-block-size: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75em;
+  font: inherit;
+  color: inherit;
+  text-align: start;
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  padding: 0;
+}
+
+.toc-collapse-toggle::after {
+  content: "";
+  flex: none;
+  opacity: 0.65;
+  inline-size: 0.5em;
+  block-size: 0.5em;
+  border-inline-end: 2px solid currentColor;
+  border-block-end: 2px solid currentColor;
+  transform: translateY(-0.15em) rotate(45deg);
+  transition: transform 0.2s ease;
+}
+
+.toc.toc-collapsed .toc-collapse-toggle::after {
+  transform: translateY(-0.05em) rotate(-45deg);
+}
+
+.toc ul {
+  list-style: none;
+  padding-inline-start: 1.2em;
+  margin: 0;
+}
+
+.toc li {
+  position: relative;
+}
+
+.toc a {
+  text-decoration: none;
+  color: inherit;
+  display: inline-block;
+  padding: 0.15em 0;
+}
+
+.toc a:hover {
+  color: var(--main);
+}
+
+.toc a[aria-current] {
+  text-decoration: underline;
+  color: var(--main);
+  font-weight: bold;
+}
+
+/* Toggle button */
+.toc-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  margin-inline-start: 0.2em;
+  padding: 0;
+  border: none;
+  background: none;
+  cursor: pointer;
+  font-size: 0.75em;
+  vertical-align: middle;
+  color: inherit;
+  opacity: 0.85;
+  transition: transform 0.2s ease;
+}
+
+.toc-toggle:active, .toc-collapse-toggle:active {
+  background-color: transparent;
+}
+
+.toc-toggle::before {
+  content: "";
+  inline-size: 0.5em;
+  block-size: 0.5em;
+  border-inline-end: 2px solid currentColor;
+  border-block-end: 2px solid currentColor;
+  transform: translateY(-0.15em) rotate(45deg);
+}
+
+.toc li.collapsed > .toc-toggle {
+  transform: rotate(-90deg);
+}
+
+.toc-toggle:hover {
+  opacity: 1;
+}
+
+.toc li.collapsed > ul {
+  display: none;
+}
+
+/* ===== Responsive TOC ===== */
+
+/* Reserve only the collapsed control until the script builds the TOC. */
+@media (scripting: enabled) and (max-width: 47.99em) {
+  body.toc-pending .toc[hidden] {
+    display: block;
+    visibility: hidden;
+    min-block-size: 32px;
+  }
+}
+
+@media (scripting: enabled) and (min-width: 48em) {
+  body.toc-pending {
+    padding-inline-start: calc(var(--toc-width) + 2em);
+  }
+}
+
+/* Mobile: inline before content */
+@media (max-width: 47.99em) {
+  .toc {
+    margin-block-end: 1.5em;
+    padding: 0.75em 1em;
+    border: 1px solid color-mix(in oklch, var(--main), transparent 70%);
+    border-radius: 0.5em;
+    background: color-mix(in oklch, var(--main), transparent 97%);
+  }
+
+  .toc-header {
+    display: block;
+  }
+
+  .toc-header + ul {
+    margin-block-start: 0.5em;
+  }
+
+  .toc.toc-collapsed > ul {
+    display: none;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    .toc {
+      background: color-mix(in oklch, var(--main), transparent 93%);
+    }
+  }
+}
+
+/* Desktop: sticky sidebar on the left, only when TOC is present */
+@media (min-width: 48em) {
+  body.has-toc {
+    padding-inline-start: calc(var(--toc-width) + 2em);
+  }
+
+  .toc {
+    box-sizing: border-box;
+    position: fixed;
+    inset-block-start: 1em;
+    inset-inline-start: max(1em, calc((100vw - 46em) / 2 - var(--toc-width) - 2em));
+    inline-size: var(--toc-width);
+    max-block-size: calc(100vh - 2em);
+    overflow-y: auto;
+    padding: 0.5em;
+    scrollbar-width: thin;
+  }
+
+  /* Ensure TOC doesn't go off-screen on narrow viewports */
+  @media (max-width: calc(46em + var(--toc-width) + 4em)) {
+    .toc {
+      inset-inline-start: 1em;
+    }
+  }
+}
+
+
+/* ===== AJAX navigation ===== */
+
+::view-transition {
+  pointer-events: none;
+}
+
+/* Both viewport snapshots fade simultaneously at their original scale. */
+::view-transition-group(root) {
+  animation-duration: 160ms;
+}
+
+#wiki-progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 1000;
+  width: 0;
+  height: 3px;
+  background: var(--main);
+  box-shadow: 0 0 8px var(--main);
+  pointer-events: none;
+}
+
+/* ===== GFM Alerts / Callouts ===== */
+
+.markdown-alert {
+  border-inline-start: 4px solid;
+  padding-inline: 1em;
+  padding-block: 0.001em;
+  margin: 1em 0;
+  border-radius: 0.25em;
+}
+
+.markdown-alert-title {
+  font-weight: bold;
+  margin-block: 0.6em;
+}
+
+.markdown-alert > p:not(.markdown-alert-title) {
+  margin-block: 0.6em;
+}
+
+.markdown-alert-title svg {
+  fill: currentColor;
+  vertical-align: middle;
+  margin-inline-end: 0.3em;
+}
+
+/* Note — blue */
+.markdown-alert-note {
+  border-color: oklch(55% 0.18 250);
+  background: oklch(55% 0.18 250 / 0.08);
+}
+
+/* Tip — green */
+.markdown-alert-tip {
+  border-color: oklch(55% 0.18 145);
+  background: oklch(55% 0.18 145 / 0.08);
+}
+
+/* Important — purple */
+.markdown-alert-important {
+  border-color: oklch(50% 0.18 300);
+  background: oklch(50% 0.18 300 / 0.08);
+}
+
+/* Warning — yellow */
+.markdown-alert-warning {
+  border-color: oklch(60% 0.18 85);
+  background: oklch(60% 0.18 85 / 0.08);
+}
+
+/* Caution — red */
+.markdown-alert-caution {
+  border-color: oklch(50% 0.2 25);
+  background: oklch(50% 0.2 25 / 0.08);
+}
+
+@media (prefers-color-scheme: dark) {
+  .markdown-alert-note {
+    border-color: oklch(70% 0.12 250);
+    background: oklch(70% 0.12 250 / 0.1);
+  }
+
+  .markdown-alert-tip {
+    border-color: oklch(70% 0.12 145);
+    background: oklch(70% 0.12 145 / 0.1);
+  }
+
+  .markdown-alert-important {
+    border-color: oklch(65% 0.12 300);
+    background: oklch(65% 0.12 300 / 0.1);
+  }
+
+  .markdown-alert-warning {
+    border-color: oklch(75% 0.12 85);
+    background: oklch(75% 0.12 85 / 0.1);
+  }
+
+  .markdown-alert-caution {
+    border-color: oklch(65% 0.15 25);
+    background: oklch(65% 0.15 25 / 0.1);
+  }
+}
+
+[data-footnote-ref] {
+  vertical-align: super;
+  font-size: smaller;
+  line-height: 0;
+}
+
+[data-footnote-backref] {
+  display: inline-block;
+  min-inline-size: 28px;
+  min-block-size: 28px;
+  text-align: center;
+}
+
+/*!
+  Theme: GitHub
+  Description: Light theme as seen on github.com
+  Author: github.com
+  Maintainer: @Hirse
+  Updated: 2021-05-15
+*/
+.hljs {
+  color: #24292e;
+  background: #ffffff;
+}
+.hljs-doctag,
+.hljs-keyword,
+.hljs-meta .hljs-keyword,
+.hljs-template-tag,
+.hljs-template-variable,
+.hljs-type,
+.hljs-variable.language_ {
+  color: #b31d28;
+}
+.hljs-title,
+.hljs-title.class_,
+.hljs-title.class_.inherited__,
+.hljs-title.function_ {
+  color: #6f42c1;
+}
+.hljs-attr,
+.hljs-attribute,
+.hljs-literal,
+.hljs-meta,
+.hljs-number,
+.hljs-operator,
+.hljs-variable,
+.hljs-selector-attr,
+.hljs-selector-class,
+.hljs-selector-id {
+  color: #005cc5;
+}
+.hljs-regexp,
+.hljs-string,
+.hljs-meta .hljs-string {
+  color: #032f62;
+}
+.hljs-built_in,
+.hljs-symbol {
+  color: #a33f00;
+}
+.hljs-comment,
+.hljs-code,
+.hljs-formula {
+  color: #555f69;
+}
+.hljs-name,
+.hljs-quote,
+.hljs-selector-tag,
+.hljs-selector-pseudo {
+  color: #176d2c;
+}
+.hljs-subst {
+  color: #24292e;
+}
+.hljs-section {
+  color: #005cc5;
+  font-weight: bold;
+}
+.hljs-bullet {
+  color: #735c0f;
+}
+.hljs-emphasis {
+  color: #24292e;
+  font-style: italic;
+}
+.hljs-strong {
+  color: #24292e;
+  font-weight: bold;
+}
+.hljs-addition {
+  color: #176d2c;
+  background-color: #f0fff4;
+}
+.hljs-deletion {
+  color: #b31d28;
+  background-color: #ffeef0;
+}
+
+.code-container {
+  margin: 1em 0;
+  border: 1px solid #d0d7de;
+  border-radius: 6px;
+  overflow: hidden;
+}
+.code-header {
+  background: #f6f8fa;
+  padding: 8px 16px;
+  font-family: "Maple Mono NF CN Medium", monospace;
+  font-size: 0.85em;
+  border-bottom: 1px solid #d0d7de;
+  color: #57606a;
+}
+
+.code-container pre {
+  padding: 16px;
+  margin: 0;
+  overflow-x: auto;
+}
+
+.code-container pre code.hljs {
+  padding: 0;
+  background: none;
+}
+@media (prefers-color-scheme: dark) {
+  /*!
+    Theme: GitHub Dark
+    Description: Dark theme as seen on github.com
+    Author: github.com
+    Maintainer: @Hirse
+    Updated: 2021-05-15
+  */
+  .hljs {
+    color: #e6edf3;
+    background: #0d1117;
+  }
+  .hljs-doctag,
+  .hljs-keyword,
+  .hljs-meta .hljs-keyword,
+  .hljs-template-tag,
+  .hljs-template-variable,
+  .hljs-type,
+  .hljs-variable.language_ {
+    color: #ff7b72;
+  }
+  .hljs-title,
+  .hljs-title.class_,
+  .hljs-title.class_.inherited__,
+  .hljs-title.function_ {
+    color: #d2a8ff;
+  }
+  .hljs-attr,
+  .hljs-attribute,
+  .hljs-literal,
+  .hljs-meta,
+  .hljs-number,
+  .hljs-operator,
+  .hljs-variable,
+  .hljs-selector-attr,
+  .hljs-selector-class,
+  .hljs-selector-id {
+    color: #79c0ff;
+  }
+  .hljs-regexp,
+  .hljs-string,
+  .hljs-meta .hljs-string {
+    color: #a5d6ff;
+  }
+  .hljs-built_in,
+  .hljs-symbol {
+    color: #ffa657;
+  }
+  .hljs-comment,
+  .hljs-code,
+  .hljs-formula {
+    color: #8b949e;
+  }
+  .hljs-name,
+  .hljs-quote,
+  .hljs-selector-tag,
+  .hljs-selector-pseudo {
+    color: #7ee787;
+  }
+  .hljs-subst {
+    color: #e6edf3;
+  }
+  .hljs-section {
+    color: #79c0ff;
+    font-weight: bold;
+  }
+  .hljs-bullet {
+    color: #d2a8ff;
+  }
+  .hljs-emphasis {
+    color: #e6edf3;
+    font-style: italic;
+  }
+  .hljs-strong {
+    color: #e6edf3;
+    font-weight: bold;
+  }
+  .hljs-addition {
+    color: #7ee787;
+    background-color: #033a16;
+  }
+  .hljs-deletion {
+    color: #ff7b72;
+    background-color: #67060c;
+  }
+
+  .code-container {
+    margin: 1em 0;
+    border: 1px solid #30363d;
+    border-radius: 6px;
+    overflow: hidden;
+  }
+  .code-header {
+    background: #161b22;
+    padding: 8px 16px;
+    font-family: "Maple Mono NF CN Medium", monospace;
+    font-size: 0.85em;
+    border-bottom: 1px solid #30363d;
+    color: #8b949e;
+  }
+
+  .code-container pre {
+    padding: 16px;
+    margin: 0;
+    overflow-x: auto;
+  }
+
+  .code-container pre code.hljs {
+    padding: 0;
+    background: none;
+  }
+}
+    </style>
+    <script src="anchor-highlight.js" defer></script>
+    <script src="toc.js" defer></script>
+    <script src="nav.js" defer></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#wiki-content">跳到正文</a>
+    <div id="wiki-progress" aria-hidden="true" hidden></div>
+    <header class="autoInject">
+      <nav aria-label="当前位置"><a href="https://nixoscn.org/">NixOS Wiki zh-CN</a></nav>
+      <h1 tabindex="-1">NixOS Wiki zh-CN</h1>
+    </header>
+    <hr class="autoInject" />
+    <nav id="toc" class="toc" aria-label="文章目录" hidden></nav>
+    <main id="wiki-content" tabindex="-1" aria-label="正文"><article><style>
+  .autoInject {
+    display: none !important;
+  }
+</style>
+
+<p><img
+  src="https://nixoscn.org/logo-150.jpg"
+  srcset="https://nixoscn.org/logo-150.jpg 1.5x, https://nixoscn.org/logo-200.jpg 2x, https://nixoscn.org/logo-300.jpg 3x"
+  alt="NixOS Logo"
+  align='right'
+  width="100"
+  height="100"
+/></p>
+<h1 id="米凛的nixos中文维基" tabindex="-1"><span style="font-size: small; vertical-align: super;">米凛的</span>NixOS中文维基</h1><p><a href="https://wikipedia.org/wiki/NixOS">NixOS</a>是一个基于<a href="https://wikipedia.org/wiki/Nix_(package_manager)">Nix包管理器</a>的<a href="https://wikipedia.org/wiki/GNU/Linux">GNU/Linux</a>发行版，具有独特的包管理和系统配置方式。</p>
+<h2 id="词条" tabindex="-1">词条</h2><p>你可以用<code>Control + F</code>来快速的搜索。</p>
+<ul>
+      <li><a href="https://nixoscn.org/wiki/%E4%B8%89%E6%9C%88%E4%B8%80%E6%9C%88">三月一月</a></li>
+      <li><a href="https://nixoscn.org/wiki/FAQ">FAQ</a>
+<ul>
+      <li><a href="https://nixoscn.org/wiki/FAQ/%E4%B8%BA%E4%BB%80%E4%B9%88%20NixOSCN.org%EF%BC%9F">FAQ/为什么 NixOSCN.org？</a></li>
+    </ul></li>
+      <li><a href="https://nixoscn.org/wiki/NVIDIA">NVIDIA</a></li>
+    </ul>
+
+<p>没有你想要的词条？何不动手新建：</p>
+<form id="newEntryForm" action="https://github.com/MiRinChan/nixos-wiki/new/main/entries" method="get" target="_blank" rel="noopener">
+  <label for="newEntryInput">词条路径（例如 Example/index.md）</label>
+  <input id="newEntryInput" name="filename" placeholder="词条路径（例如 Example/index.md）" required />
+  <input type="submit" value="在 GitHub 新建词条" aria-label="在 GitHub 新建词条（在新标签页打开）" />
+</form>
+
+<p>注意：GitHub 不设草稿箱，请务必在其他地方写好。并阅读<a href="https://nixoscn.org/wiki/%E7%AB%99%E5%8A%A1/%E8%B4%A1%E7%8C%AE%E8%80%85%E6%8C%87%E5%8D%97">站务/贡献者指南</a></p>
+<hr>
+<h2 id="子站点" tabindex="-1">子站点</h2><h3 id="is-it-built-on-hydra-yet---yet-nixoscn-org" tabindex="-1"><a href="https://yet.nixoscn.org/">Is it built on Hydra yet?</a> - <code>yet.nixoscn.org</code></h3><p>这个网站提供NixOS Hydra上的<code>nixos-unstable</code>和<code>nixpkgs-unstable</code>的编译进度，可以让你方便的决定什么时候可以更新你的实例。网站没有JavaScript，便利特殊人士使用。</p>
+<h4 id="使用技巧" tabindex="-1">使用技巧</h4><div class="code-container">
+        
+        <pre><code class="language-bash hljs"><span class="hljs-comment"># 返回最新且编译完毕的 commit hash</span>
+<span class="hljs-built_in">echo</span> <span class="hljs-string">&quot;<span class="hljs-subst">$(curl -s https://yet.nixoscn.org/l)</span>&quot;</span>
+<span class="hljs-comment"># output: `867dcbc30bafe3c862ef88620f2e7a109d7d3be5`</span></code></pre>
+      </div><hr>
+<p>你是一个了不起的人物！</p>
+<blockquote>
+<p>注意：<a href="https://nixos-cn.org/"><code>nixos-cn.org</code></a> 为另一个网站。本站点独立于NixOS基金会以及NixOS中文运行。本站旨在提供方便NixOS用户的内容。</p>
+</blockquote>
+<p><a href="https://nixoscn.org/"><img alt="NixOS Unofficial Zh Wiki" width="88" height="31" src="https://nixoscn.org/NixOS%20Unofficial%20Chinese%20Wiki%20Badge.png"></a></p>
+<div class="code-container">
+        
+        <pre><code class="language-markdown hljs">分享给别人
+[<span class="hljs-string">&lt;img alt=&quot;NixOS Unofficial Zh Wiki&quot; width=&quot;88&quot; height=&quot;31&quot; src=&quot;https://nixoscn.org/NixOS Unofficial Chinese Wiki Badge.png&quot;&gt;</span>](<span class="hljs-link">https://nixoscn.org</span>)</code></pre>
+      </div></article></main>
+    <hr class="autoInject" />
+    <footer class="autoInject">
+      CC-BY-SA 4.0许可证授权，但禁止在所有 MediaWiki 程序中复制和分发。
+    </footer>
+  </body>
+</html>

@@ -11,7 +11,7 @@
   width="100px"
 />
 
-# <sup style="font-size: small;">米凛的</sup>NixOS中文维基
+# <span style="font-size: small; vertical-align: super;">米凛的</span>NixOS中文维基
 
 [NixOS](https://wikipedia.org/wiki/NixOS)是一个基于[Nix包管理器](https://wikipedia.org/wiki/Nix_(package_manager))的[GNU/Linux](https://wikipedia.org/wiki/GNU/Linux)发行版，具有独特的包管理和系统配置方式。
 

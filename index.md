@@ -2,10 +2,6 @@
   .autoInject {
     display: none !important;
   }
-
-  code {
-    font-family: ui-monospace, Consolas, monospace;
-  }
 </style>
 
 <img

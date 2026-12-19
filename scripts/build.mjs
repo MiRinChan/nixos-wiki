@@ -255,7 +255,9 @@ function extractDescription(html) {
 function renderPage(template, title, content, editUrl, pageSegments = [], assetPrefix = '', heading = escapeHtml(title), entryTopLevelSegments = new Set()) {
   const description = extractDescription(content) || siteConfig.siteTitle;
   const canonicalUrl = pageUrlForSegments(siteConfig.siteOrigin, pageSegments);
+  const hasToc = pageSegments.length > 0 && /<h[2-6]\b[^>]*\sid="/i.test(content);
   const page = template
+    .replaceAll("{{toc_pending}}", hasToc ? ' class="toc-pending"' : "")
     .replaceAll("{{html_lang}}", escapeHtml(siteConfig.htmlLang))
     .replaceAll("{{title}}", escapeHtml(title))
     .replaceAll("{{description}}", escapeHtml(description))

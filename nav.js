@@ -65,7 +65,7 @@
     let progressTimers = [];
 
     if ("scrollRestoration" in history) history.scrollRestoration = "manual";
-    history.replaceState({ ...history.state, scrollX: scrollX, scrollY: scrollY }, "");
+    // Save scroll coordinates only when leaving the page, after layout.
 
     function clearProgressTimers() {
         for (const timer of progressTimers) clearTimeout(timer);

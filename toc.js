@@ -95,7 +95,7 @@
         collapseToggle = null;
         toc.innerHTML = "";
         toc.hidden = false;
-        document.body.classList.remove("has-toc");
+        document.body.classList.remove("has-toc", "toc-pending");
 
         if (window.location.pathname === "/" || window.location.pathname === "/index.html") {
             toc.hidden = true;
@@ -198,8 +198,12 @@
             if (!event.detail?.active) requestAnimationFrame(updateHighlight);
         }
 
+        // Measure headings after layout, including when fonts or diagrams resize the article.
+        const resizeObserver = window.ResizeObserver && new ResizeObserver(updateHighlight);
         currentObserver = {
             disconnect: function () {
+                resizeObserver?.disconnect();
+                if (scrollRAF) cancelAnimationFrame(scrollRAF);
                 window.removeEventListener("scroll", onScroll);
                 document.removeEventListener("wiki:programmatic-scroll", onScrollEnd);
             },
@@ -207,7 +211,8 @@
 
         window.addEventListener("scroll", onScroll, { passive: true });
         document.addEventListener("wiki:programmatic-scroll", onScrollEnd);
-        updateHighlight();
+        if (resizeObserver) resizeObserver.observe(document.getElementById("wiki-content"));
+        else updateHighlight();
     }
 
     window.wikiRebuildToc = buildToc;

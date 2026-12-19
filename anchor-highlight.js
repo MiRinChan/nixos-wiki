@@ -1,29 +1,36 @@
 (function () {
-  const hlCanvas = document.createElement("canvas");
-  hlCanvas.style.cssText =
-    "position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:9999;";
-  hlCanvas.setAttribute("aria-hidden", "true");
-  document.body.appendChild(hlCanvas);
-  const hlCtx = hlCanvas.getContext("2d");
   const darkMQ = window.matchMedia("(prefers-color-scheme: dark)");
   const reduceMotionMQ = window.matchMedia("(prefers-reduced-motion: reduce)");
-  function updateBlendMode() {
-    hlCanvas.style.mixBlendMode = darkMQ.matches ? "screen" : "multiply";
+  let hlCanvas;
+  let hlCtx;
+
+  // Reading the viewport before the first paint forces layout of the entire article.
+  function initHighlightCanvas() {
+    hlCanvas = document.createElement("canvas");
+    hlCanvas.style.cssText =
+      "position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:9999;";
+    hlCanvas.setAttribute("aria-hidden", "true");
+    hlCtx = hlCanvas.getContext("2d");
+    if (!hlCtx) return;
+    function resize() {
+      hlCanvas.width = window.innerWidth;
+      hlCanvas.height = window.innerHeight;
+    }
+    function updateBlendMode() {
+      hlCanvas.style.mixBlendMode = darkMQ.matches ? "screen" : "multiply";
+    }
+    resize();
+    updateBlendMode();
+    document.body.appendChild(hlCanvas);
+    window.addEventListener("resize", resize, { passive: true });
+    darkMQ.addEventListener("change", updateBlendMode);
+    reduceMotionMQ.addEventListener("change", function () {
+      if (!reduceMotionMQ.matches) return;
+      if (hlRAF) cancelAnimationFrame(hlRAF);
+      hlRAF = null;
+      hlCtx.clearRect(0, 0, hlCanvas.width, hlCanvas.height);
+    });
   }
-  updateBlendMode();
-  darkMQ.addEventListener("change", updateBlendMode);
-  reduceMotionMQ.addEventListener("change", function () {
-    if (!reduceMotionMQ.matches) return;
-    if (hlRAF) cancelAnimationFrame(hlRAF);
-    hlRAF = null;
-    hlCtx?.clearRect(0, 0, hlCanvas.width, hlCanvas.height);
-  });
-  function resizeHlCanvas() {
-    hlCanvas.width = window.innerWidth;
-    hlCanvas.height = window.innerHeight;
-  }
-  resizeHlCanvas();
-  window.addEventListener("resize", resizeHlCanvas, { passive: true });
 
   let hlTarget = null;
   let hlRAF = null;
@@ -57,7 +64,9 @@
       highlightTimer = null;
     }, 7000);
 
-    if (!hlCtx || reduceMotionMQ.matches) return;
+    if (reduceMotionMQ.matches) return;
+    if (!hlCanvas) initHighlightCanvas();
+    if (!hlCtx) return;
     hlTarget = target;
     if (hlRAF) cancelAnimationFrame(hlRAF);
     const duration = 7000;

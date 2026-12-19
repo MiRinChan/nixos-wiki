@@ -44,9 +44,7 @@
         });
     }
 
-    async function renderDiagrams() {
-        const nodes = content.querySelectorAll("pre.mermaid");
-        if (!nodes.length) return;
+    async function renderDiagrams(nodes) {
         try {
             mermaidReady ??= loadMermaid();
             const mermaid = await mermaidReady;
@@ -55,12 +53,29 @@
             // Leave the source readable if the optional renderer is unavailable.
         }
     }
-    void renderDiagrams();
+    // Keep source text available offline. Fetch the renderer only near a diagram.
+    const diagrams = window.IntersectionObserver && new IntersectionObserver((entries, observer) => {
+        const nodes = entries.filter(e => e.isIntersecting && e.target.isConnected).map(e => e.target);
+        if (!nodes.length) return;
+        for (const node of nodes) observer.unobserve(node);
+        void renderDiagrams(nodes);
+    }, { rootMargin: "1000px 0px" });
 
-    const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+    function observeDiagrams() {
+        diagrams?.disconnect();
+        const nodes = content.querySelectorAll("pre.mermaid");
+        if (!nodes.length) return;
+        if (!diagrams) return void renderDiagrams(nodes);
+        for (const node of nodes) diagrams.observe(node);
+    }
+    observeDiagrams();
 
     let navToken = 0;
     let currentController = null;
+    let transition = null;
+    reduceMotionQuery.addEventListener("change", () => {
+        if (reduceMotionQuery.matches) transition?.skipTransition();
+    });
     let currentPage = window.location.pathname + window.location.search;
     let progressTimers = [];
 
@@ -74,17 +89,24 @@
 
     function startProgress() {
         clearProgressTimers();
-        progress.hidden = false;
-        progress.style.transition = "none";
-        progress.style.opacity = "1";
-        progress.style.width = "0%";
-        void progress.offsetWidth; // force reflow so the crawl restarts
-        progress.style.transition = reduceMotionQuery.matches ? "none" : "width 8s cubic-bezier(0.1, 0.75, 0.2, 1)";
-        progress.style.width = "85%";
+        progress.hidden = true;
+        // Avoid flashing the progress bar for fast or cached responses.
+        progressTimers.push(setTimeout(function () {
+            progress.style.transition = "none";
+            progress.style.opacity = "1";
+            progress.style.width = "0%";
+            progress.hidden = false;
+            requestAnimationFrame(() => {
+                if (progress.hidden || progress.style.width !== "0%") return;
+                progress.style.transition = reduceMotionQuery.matches ? "none" : "width 8s cubic-bezier(0.1, 0.75, 0.2, 1)";
+                progress.style.width = "85%";
+            });
+        }, 120));
     }
 
     function finishProgress() {
         clearProgressTimers();
+        if (progress.hidden) return;
         progress.style.transition = "width 0.2s ease";
         progress.style.width = "100%";
         if (reduceMotionQuery.matches) {
@@ -120,6 +142,7 @@
 
     async function navigate(url, push, savedPosition) {
         const token = ++navToken;
+        transition?.skipTransition();
         if (currentController) currentController.abort();
         const controller = new AbortController();
         currentController = controller;
@@ -155,13 +178,32 @@
             return;
         }
         responseUrl.hash = new URL(url).hash;
+
+        // Crossfade viewport snapshots without duplicating links, IDs or focus targets.
+        const swap = () => {
+            if (token !== navToken) return;
+            replacePage(doc, newContent, responseUrl, push, savedPosition);
+            finishProgress();
+            currentController = null;
+        };
+        if (!document.startViewTransition || reduceMotionQuery.matches) {
+            swap();
+            return;
+        }
+
+        const active = document.startViewTransition(swap);
+        transition = active;
+        try {
+            await active.finished;
+        } finally {
+            if (transition === active) transition = null;
+        }
+    }
+
+    function replacePage(doc, newContent, responseUrl, push, savedPosition) {
         const newHeader = doc.querySelector("body > header");
         const newFooter = doc.querySelector("footer");
         const newToc = doc.getElementById("toc");
-
-        content.classList.add("wiki-fading");
-        if (!reduceMotionQuery.matches) await delay(160);
-        if (token !== navToken) return;
 
         if (push) {
             history.replaceState({ ...history.state, scrollX, scrollY,
@@ -169,18 +211,18 @@
                 linkHref: document.activeElement?.href,
             }, "");
         }
-        content.innerHTML = newContent.innerHTML;
+        content.replaceChildren(...newContent.childNodes);
 
         observeBlocks();
         const header = document.querySelector("body > header");
-        if (header && newHeader) header.innerHTML = newHeader.innerHTML;
+        if (header && newHeader) header.replaceChildren(...newHeader.childNodes);
 
         const footer = document.querySelector("footer");
-        if (footer && newFooter) footer.innerHTML = newFooter.innerHTML;
+        if (footer && newFooter) footer.replaceChildren(...newFooter.childNodes);
 
         const toc = document.getElementById("toc");
         if (toc && newToc) {
-            toc.innerHTML = newToc.innerHTML;
+            toc.replaceChildren(...newToc.childNodes);
             toc.hidden = newToc.hidden;
             toc.className = newToc.className;
             document.body.className = doc.body.className;
@@ -210,15 +252,11 @@
         const currentUrl = responseUrl;
         currentPage = currentUrl.pathname + currentUrl.search;
 
-        content.classList.remove("wiki-fading");
-
         if (typeof window.wikiRebuildToc === "function") window.wikiRebuildToc();
 
-        void renderDiagrams();
+        observeDiagrams();
 
         applyScroll(historyUrl, savedPosition);
-        finishProgress();
-        currentController = null;
     }
 
     document.addEventListener("click", function (e) {

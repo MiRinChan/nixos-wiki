@@ -8,7 +8,7 @@
 支持 markdown 也可以 html, 当然 javascript 也是可以的，在提交文本时太复杂的脚本将会被拒绝。
 </div>
 
-<video controls width="250" aria-label="无声视频示例，红色花朵的特写">
+<video controls width="250" height="141" preload="metadata" aria-label="无声视频示例，红色花朵的特写">
   <source src="flower.webm" type="video/webm" />
   不支持视频。
 </video>
@@ -19,7 +19,8 @@
   src="internet.gif"
   alt="Internet Explorer"
   align='right'
-  width="100px"
+  width="88" height="31"
+  loading="lazy" style="image-rendering: pixelated;"
   title="is not support."
 />
 </details>
@@ -33,7 +34,7 @@
 支持 markdown 也可以 html, 当然 javascript 也是可以的，在提交文本时太复杂的脚本将会被拒绝。
 </div>
 
-<video controls width="250" aria-label="无声视频示例，红色花朵的特写">
+<video controls width="250" height="141" preload="metadata" aria-label="无声视频示例，红色花朵的特写">
   <source src="flower.webm" type="video/webm" />
   不支持视频。
 </video>
@@ -44,7 +45,8 @@
   src="internet.gif"
   alt="Internet Explorer"
   align='right'
-  width="100px"
+  width="88" height="31"
+  loading="lazy" style="image-rendering: pixelated;"
   title="is not support."
 />
 </details>

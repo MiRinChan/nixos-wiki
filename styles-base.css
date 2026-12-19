@@ -125,7 +125,7 @@ header.autoInject h1 {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .skip-link:any-link, #wiki-content, .toc-toggle, .toc-collapse-toggle::after {
+  .skip-link:any-link, .toc-toggle, .toc-collapse-toggle::after {
     transition: none;
   }
 }
@@ -521,6 +521,15 @@ input:not([type="submit"]):focus {
 
 /* ===== AJAX navigation ===== */
 
+::view-transition {
+  pointer-events: none;
+}
+
+/* Both viewport snapshots fade simultaneously at their original scale. */
+::view-transition-group(root) {
+  animation-duration: 160ms;
+}
+
 #wiki-progress {
   position: fixed;
   top: 0;
@@ -531,14 +540,6 @@ input:not([type="submit"]):focus {
   background: var(--main);
   box-shadow: 0 0 8px var(--main);
   pointer-events: none;
-}
-
-#wiki-content {
-  transition: opacity 0.15s ease;
-}
-
-#wiki-content.wiki-fading {
-  opacity: 0;
 }
 
 /* ===== GFM Alerts / Callouts ===== */

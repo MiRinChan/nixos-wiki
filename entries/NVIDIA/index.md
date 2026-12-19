@@ -1,20 +1,20 @@
-本页尝试涵盖在NixOS上使用英伟达显卡相关的内容。
+本文介绍如何在NixOS上选择和启用英伟达显卡驱动、配置双显卡笔记本电脑，以及排查黑屏、画面撕裂和唤醒故障。
 
 ## 启用
 
 ### 来自英伟达的内核模块
 
-比起其他选择，来自英伟达的内核模块提供更好的性能，但是它让系统变得不自由，因为提供了专有的用户空间库，使其能与内核模块互动。若你想要完全自由且开源的系统，应当使用Nouveau代替。
+英伟达官方驱动通常能提供更好的性能，但与内核模块配套使用的用户空间库是专有软件。如果你希望系统完全自由且开源，请改用[Nouveau](https://zh.wikipedia.org/wiki/nouveau)。
 
 要启用英伟达驱动，请在`services.xserver.videoDrivers`列表中添加`"nvidia"`。
 
-> 注意：从驱动版本560开始，还要设置`hardware.nvidia.open`。设为`true`时使用开源内核模块，设为`false`时使用专有内核模块。
+> 注意：从560版驱动开始，你还需要设置`hardware.nvidia.open`。设为`true`可使用开源内核模块，设为`false`可使用专有内核模块。
 >
-> 尽管开源内核模块只支持图灵(Turing)架构以及更新的 GPU（GeForce RTX 20 与 GeForce GTX 16 开始），但开源的比专有的内核模块更受青睐，且计划逐步代替专有的内核模块。[^1]
+> 开源内核模块仅支持图灵（Turing）及更新架构的显卡，包括GeForce RTX 20系列和GeForce GTX 16系列。对于受支持的显卡，英伟达建议优先使用开源内核模块，并计划逐步用它取代专有内核模块。[^1]
 >
-> 即使在使用开放模块时，也要确保允许使用非自由(unfree)软件，因为驱动程序的用户空间部分仍然是专有的。其他专有英伟达包有`nvidia-x11`、`nvidia-settings`以及`nvidia-persistenced`。
+> 即使选择开源内核模块，你仍需允许安装非自由软件（unfree），因为驱动的用户空间组件仍是专有软件。英伟达的专有软件包包括`nvidia-x11`、`nvidia-settings`和`nvidia-persistenced`。
 
-> **警告：** 如果你的笔记本支持集显和独显混合输出（在Windows上称为MSHybrid），请配置PRIME，确保两块显卡都能正常工作。
+> **警告：** 如果你的笔记本电脑支持集成显卡和独立显卡混合输出（在Windows中称为MSHybrid），请配置PRIME，确保两块显卡都能正常工作。
 
 ```nix configuration.nix
 {
@@ -26,9 +26,11 @@
 
 #### 传统分支
 
-最新的专有模块不再支持开普勒(Kepler)架构或更早版本的GPU（大多数GeForce 600/700/800M显卡及更早版本）。取而代之的是使用传统分支，只要显卡仍受支持，就能接收更新，可以在英伟达传统驱动支持列表中搜索需要的传统分支。
+新版专有内核模块已不再支持开普勒（Kepler）及更早架构的显卡。这些显卡包括大多数GeForce 600、700和800M系列显卡，以及更早的型号。
 
-要用传统分支的驱动，你要把`hardware.nvidia.package`选项对应的包设置为`config.boot.kernelPackages.nvidiaPackages.legacy_<branch>`格式的包。
+如果你使用的是这类显卡，请在英伟达的传统驱动支持列表中查找对应的分支。只要该分支仍支持你的显卡，你就能继续收到驱动更新。
+
+将`hardware.nvidia.package`设为`config.boot.kernelPackages.nvidiaPackages.legacy_<branch>`，并用分支编号替换`<branch>`。下面以470分支为例。
 
 ```nix configuration.nix
 { config, ... }: # ← 用于获取当前配置的内核所使用的软件包（包括驱动程序）
@@ -38,15 +40,18 @@
 }
 ```
 
-[Nixpkgs](https://github.com/NixOS/nixpkgs)对传统分支的支持有限。旧的或无人维护的分支可能与新版内核和X服务器不兼容，已有的补丁也可能不适用于新版软件。请查看[Nixpkgs支持的传统驱动分支列表](https://github.com/NixOS/nixpkgs/blob/master/pkgs/os-specific/linux/nvidia-x11/default.nix)。
+Nixpkgs对传统驱动分支的支持有限。旧的或无人维护的分支可能与新版内核和X服务器不兼容，已有的补丁也可能不适用于新版软件。你可以[浏览Nixpkgs代码库](https://github.com/NixOS/nixpkgs)，也可以直接[查看Nixpkgs支持的传统驱动分支](https://github.com/NixOS/nixpkgs/blob/master/pkgs/os-specific/linux/nvidia-x11/default.nix)。
 
 #### 测试(beta)/稳定(stable)/生产(production)分支
 
-默认情况下使用稳定分支(stable)的模块，这些模块来自当前架构可用的最新发布版本——而`x86-64`和`aarch64`架构的系统则跟随测试分支(beta)的发布，因为这些系统仍在积极开发中；`x86`和`ARM`架构的系统则保持在生产分支(production)的`390.xx`分支，因为这是最后一个支持32位系统架构的分支。
+系统默认使用稳定分支（stable）。这个分支会根据系统架构选择可用的最新驱动版本。
 
-你也可以选择测试分支(beta)，该分支包含更多新功能和实验性变更，但可能存在更多漏洞；或者选择生产分支(production)，这是一个更加保守、经过充分测试的稳定版本，适合在生产环境中使用。相应的，在新功能上会落后一些。
+- `x86-64`和`aarch64`架构仍在积极开发中，驱动版本跟随测试分支（beta）更新。
+- `x86`和`ARM`架构沿用生产分支（production）的`390.xx`系列。这是最后一个支持32位系统的系列。
 
-使用测试分支(beta)和生产分支(production)的方式类似于使用传统分支的方式：
+如果你想试用新功能，可以选择测试分支。这个分支包含实验性改动，也可能存在更多缺陷。生产分支经过更充分的测试，适合生产环境，但引入新功能的速度较慢。
+
+与传统分支一样，你可以通过`hardware.nvidia.package`选择驱动分支。下面的配置选用生产分支。
 
 ```nix configuration.nix
 { config, ... }:
@@ -57,15 +62,17 @@
 }
 ```
 
-### [Nouveau](https://zh.wikipedia.org/wiki/nouveau)
+### Nouveau
 
-Nouveau 是英伟达显卡的自由驱动程序，提供所有英伟达显卡的图形加速功能。一般不推荐使用Nouveau，因为它的性能明显低于英伟达官方内核模块。动态调整时钟频率（reclocking）可能需要加载不自由固件。[^7]有时Nouveau根本不支持这项功能。[^2]
+Nouveau是英伟达显卡的自由驱动程序，为所有英伟达显卡提供图形加速。它的性能通常明显低于英伟达官方驱动，因此一般不推荐使用。
 
-尽管如此，对于希望使用完全自由操作系统的人来说，Nouveau 仍然是可行的选择，因为它不包含任何专有组件，这一点与 NVIDIA 的内核模块和用户空间库不同。
+在某些显卡上，Nouveau需要加载非自由固件才能动态调整时钟频率（reclocking）。[^7]在另一些显卡上，Nouveau不支持这项功能。[^2]
+
+Nouveau本身不含专有组件。如果你希望使用完全自由的操作系统，仍可以考虑Nouveau。
 
 [^7]: [NVIDIA驱动510.39.01的GSP文档](https://download.nvidia.com/XFree86/Linux-x86_64/510.39.01/README/gsp.html)
 
-当启用图形功能时，Nouveau 默认会被启用，无需额外配置。
+启用图形功能后，系统会默认启用Nouveau，无需额外配置。
 
 ```nix configuration.nix
 {
@@ -77,11 +84,11 @@ Nouveau 是英伟达显卡的自由驱动程序，提供所有英伟达显卡的
 
 ### 电源管理
 
-通过配置`hardware.nvidia.powerManagement`的各选项，可以令systemd实验性地管理电源。
+你可以通过`hardware.nvidia.powerManagement`下的选项，让systemd管理显卡的电源状态。这些功能仍处于实验阶段。
 
-#### [实验性管理](https://search.nixos.org/options?channel=25.11&query=hardware.nvidia.powerManagement.enable)
+#### 实验性管理
 
-令英伟达驱动支持睡眠（挂起至内存）和休眠（挂起至磁盘）的电源管理操作，如x86_64平台上的ACPI S3和S4。[^3]
+要让英伟达驱动管理睡眠（挂起至内存）和休眠（挂起至磁盘），请[启用实验性电源管理](https://search.nixos.org/options?channel=25.11&query=hardware.nvidia.powerManagement.enable)。以x86_64平台为例，睡眠对应ACPI S3，休眠对应ACPI S4。[^3]
 
 ```nix configuration.nix
 {
@@ -91,9 +98,9 @@ Nouveau 是英伟达显卡的自由驱动程序，提供所有英伟达显卡的
 }
 ```
 
-#### [在不使用的时候关闭显卡](https://search.nixos.org/options?channel=25.11&query=hardware.nvidia.powerManagement.finegrained)
+#### 在不使用的时候关闭显卡
 
-实验性功能。令英伟达驱动，在不使用的时候关闭显卡。只支持图灵架构及更现代的英伟达显卡。
+如果你的英伟达显卡采用图灵或更新的架构，可以[启用精细电源管理](https://search.nixos.org/options?channel=25.11&query=hardware.nvidia.powerManagement.finegrained)。启用这项实验性功能后，驱动会在显卡空闲时将其关闭。
 
 ```nix configuration.nix
 {
@@ -105,13 +112,13 @@ Nouveau 是英伟达显卡的自由驱动程序，提供所有英伟达显卡的
 
 ### PRIME 混合输出
 
-笔记本电脑通常同时配备集成显卡(iGPU)和独立显卡(dGPU)，以便在性能和功耗之间取得平衡——独显用于性能密集型任务，如游戏、视频编辑、三维渲染、计算工作等，而集显则可用于渲染普通二维元素，如应用程序窗口和桌面环境。
+许多笔记本电脑同时配备集成显卡（集显，iGPU）和独立显卡（独显，dGPU）。集显功耗较低，适合显示桌面和应用程序窗口。游戏、视频编辑、三维渲染等任务需要更高的图形性能，通常交给独显处理。
 
-PRIME让两块显卡协同工作，对笔记本电脑的图形性能至关重要。你可以根据性能和耗电需求选择PRIME的工作模式。
+PRIME让两块显卡协同工作。选择哪种模式，取决于你更看重性能还是电池续航，以及显示器连接到哪块显卡。
 
 #### 常见设置
 
-所有 PRIME 配置都需要设置两个显卡的PCI总线编号（下称 PCI bus ID）。找到它们 ID 的一个简单方法是运行`pciutils`软件包中的`lspci`，然后找到归类为VGA控制器的设备。在仔细检查列出的设备确实是集显和独显后，就可以在每一行的开头找到PCI ID。具体结果可能会有所不同，但输出示例如下：
+无论使用哪种PRIME模式，都要指定集显和独显的PCI总线地址（PCI bus ID）。先运行`pciutils`软件包中的`lspci`，再根据厂商和型号辨认两块显卡。每行开头的数字就是对应设备的地址。
 
 ```shell
     $ nix shell nixpkgs#pciutils -c lspci -D -d ::03xx
@@ -119,7 +126,13 @@ PRIME让两块显卡协同工作，对笔记本电脑的图形性能至关重要
     0000:01:00.0 VGA compatible controller: NVIDIA Corporation GA106M [GeForce RTX 3060 Mobile / Max-Q] (rev a1)
 ```
 
-写入配置前，先转换PCI总线地址的格式。假设原地址为`<domain>:<bus>:<device>.<func>`。将所有数字从十六进制转换为十进制，再按以下格式填写地址：`PCI:<bus>@<domain>:<device>:<func>`。根据显卡制造商的不同，它们可以设置在`hardware.nvidia.prime`选项中的`intelBusId`、`nvidiaBusId`或`amdgpuBusId`下：
+在上面的示例中，英特尔集显的地址是`0000:00:02.0`，英伟达独显的地址是`0000:01:00.0`。请以你电脑上的输出为准。
+
+写入配置前，需要转换地址格式。
+
+1. 按`<domain>:<bus>:<device>.<func>`识别地址的各个字段。
+2. 将每个字段从十六进制转换为十进制，再按`PCI:<bus>@<domain>:<device>:<func>`排列。
+3. 在`hardware.nvidia.prime`下填写两块显卡的地址。英伟达独显使用`nvidiaBusId`，英特尔集显使用`intelBusId`，AMD集显使用`amdgpuBusId`。
 
 ```nix configuration.nix
 {
@@ -133,11 +146,11 @@ PRIME让两块显卡协同工作，对笔记本电脑的图形性能至关重要
 
 #### 卸载模式(Offload mode)
 
-> 注意：卸载模式自**NixOS 20.09和英伟达驱动程序435.21版**起可用，要求使用图灵一代或更新的英伟达显卡和兼容CPU（Coffee Lake一代或更新的英特尔CPU或AMD Ryzen）。卸载模式与同步模式不兼容。
+> 注意：卸载模式要求使用NixOS 20.09或更高版本，以及英伟达435.21版或更高版本的驱动。显卡须采用图灵或更新的架构。处理器须为AMD Ryzen系列，或英特尔Coffee Lake及更新型号。卸载模式与同步模式不能同时启用。
 
-卸载模式会让独显进入睡眠状态，并让集显处理所有任务，除非您通过将应用程序“卸载”到独显来专门调用它。例如，您可以正常运行笔记本电脑，它会全天使用节能的集显，然后您可以将蒸气平台上的游戏卸载到独显上，让独显专门运行该游戏。对许多用户来说，这是最理想的选择。
+在卸载模式下，集显默认负责渲染，独显空闲时可以进入睡眠状态。你可以指定哪些程序使用独显。例如，日常办公时使用集显，启动Steam游戏时再让独显负责渲染。这样既能节省电量，又能在需要时使用独显。
 
-要开启卸载模式，将`hardware.nvidia.prime.offload.enable`选项设置为`true`：
+要启用卸载模式，请将`hardware.nvidia.prime.offload.enable`设为`true`。
 
 ```nix configuration.nix
 {
@@ -159,7 +172,7 @@ PRIME让两块显卡协同工作，对笔记本电脑的图形性能至关重要
 }
 ```
 
-当您想在独显上运行程序时，只需设置几个环境变量，驱动程序即可识别出应使用卸载模式。如果`hardware.nvidia.prime.offload.enableOffloadCmd`设置为`true`，NixOS将生成一个名为`nvidia-offload`的包装脚本，该脚本会自动为您设置正确的变量：
+要让程序使用独显，需要先设置相应的环境变量。如果将`hardware.nvidia.prime.offload.enableOffloadCmd`设为`true`，NixOS就会生成`nvidia-offload`脚本。用这个脚本启动程序时，它会自动设置所需的环境变量。
 
 ```sh nvidia-offload
 export __NV_PRIME_RENDER_OFFLOAD=1
@@ -169,15 +182,17 @@ export __VK_LAYER_NV_optimus=NVIDIA_only
 exec "$@"
 ```
 
-如果一切配置正确，那么运行像`glxgears`这样的程序应该使用 集显，而运行`nvidia-offload glxgears`则应该只使用独显。
+你可以用同一个程序检查两块显卡的分工。直接运行`glxgears`时，程序应使用集显。运行`nvidia-offload glxgears`时，程序应使用独显。
 
 #### 同步模式(Sync mode)
 
-> 注意：同步模式自NixOS 19.03和NVIDIA驱动程序版本390.67起可用，但与卸载模式和反向同步模式(reverse sync modes)均不兼容。同步模式还要求使用支持`services.xserver.displayManager.setupCommands`选项的桌面管理器，例如LightDM、GDM和SDDM。
+> 注意：同步模式要求使用NixOS 19.03或更高版本，以及英伟达390.67版或更高版本的驱动。它不能与卸载模式或反向同步模式同时启用。请使用支持`services.xserver.displayManager.setupCommands`选项的显示管理器，例如LightDM、GDM或SDDM。
 
-在同步模式下，渲染完全交给独显工作，而集显仅显示从独显复制的渲染帧缓冲区。同步模式可提供更佳的性能并大幅减少画面撕裂，但代价是更高的功耗，因为独立显卡在不需要时不会像在卸载模式下那样进入休眠状态。同步模式还可以解决将显示器以合盖模式直接连接到显卡时出现的一些问题。
+在同步模式下，独显负责全部渲染工作。渲染好的画面会复制到集显，再由集显输出到显示器。
 
-要开启同步模式，将`hardware.nvidia.prime.sync.enable`选项设置为`true`：
+这种模式可以提高性能，减少画面撕裂。独显即使空闲也不会进入睡眠状态，因此功耗较高。如果外接显示器直连独显，合上笔记本电脑的屏幕后显示异常，也可以尝试同步模式。
+
+要启用同步模式，请将`hardware.nvidia.prime.sync.enable`设为`true`。
 
 ```nix configuration.nix
 {
@@ -193,11 +208,13 @@ exec "$@"
 
 #### 反向同步模式(reverse sync modes)
 
-> 注意：反向同步模式自NixOS 23.05和NVIDIA驱动程序版本460.39起可用。这项功能仍处于实验阶段，存在一些缺陷。[^4]实际效果可能因系统而异。反向同步模式与同步模式不兼容，要求使用支持`services.xserver.displayManager.setupCommands`选项的桌面管理器，例如LightDM、GDM和SDDM。
+> 注意：反向同步模式要求使用NixOS 23.05或更高版本，以及英伟达460.39版或更高版本的驱动。这项功能仍处于实验阶段，实际效果因系统而异。[^4]
+>
+> 反向同步模式不能与同步模式同时启用。请使用支持`services.xserver.displayManager.setupCommands`选项的显示管理器，例如LightDM、GDM或SDDM。
 
-常规同步模式和反向同步模式的区别在于，独显配置为主要输出设备，允许向连接到它的外部显示器显示图像，而不是向集显（更常见）显示图像。
+两种同步模式的区别在于由哪块显卡输出画面。常规同步模式由集显输出。反向同步模式将独显设为主要输出设备，适用于外接显示器直接连接到独显的情况。
 
-要开启反向同步模式，将`hardware.nvidia.prime.reverseSync.enable`选项设置为`true`：
+要启用反向同步模式，请将`hardware.nvidia.prime.reverseSync.enable`设为`true`。
 
 ```nix configuration.nix
 {
@@ -215,7 +232,7 @@ exec "$@"
 
 #### 要求
 
-Wayland需要启用内核模式设置(kernel mode setting)：
+要使用Wayland，请先启用内核模式设置（kernel mode setting）。
 
 ```nix configuration.nix
 {
@@ -225,23 +242,20 @@ Wayland需要启用内核模式设置(kernel mode setting)：
 
 #### 支持的混成器
 
-- GNOME（Wayland）
-在最新的驱动程序上完全支持（建议使用 ≥ 535，强烈建议使用 ≥ 555）。
+- **GNOME（Wayland）**：新版英伟达驱动提供完整支持。建议至少使用535版，优先选择555版或更高版本。
 
-- KDE Plasma（Wayland）
-自Plasma 6起，配合最新的英伟达驱动程序即可使用，但可能仍存在一些问题。
+- **KDE Plasma（Wayland）**：从Plasma 6开始，可以配合新版英伟达驱动使用，但仍可能遇到一些问题。
 
-- Hyprland
-通常可与最新的英伟达驱动程序配合使用，但官方并未保证完全支持。驱动程序或合成器更新后可能会出现回归问题。
+- **Hyprland**：通常可以配合新版英伟达驱动使用，但官方不保证完全兼容。更新驱动或混成器后，原本正常的功能可能出现问题。
 
 #### PRIME 和 Wayland
 
-- PRIME的同步模式和反向同步模式**仅适用于X11**，在Wayland下无法工作。
-- PRIME的卸载功能在Wayland下可以工作，但应用程序卸载的行为可能因合成器而异。
+- PRIME同步模式和反向同步模式**仅支持X11**。
+- Wayland支持PRIME卸载模式。具体如何为应用程序选择显卡，取决于混成器。
 
-#### 显式同步(Explicit Sync, typo as "Explict Sync" in wiki[.]nixos[.]org)
+#### 显式同步（Explicit Sync） <a id="显式同步-explicit-sync-typo-as-quot-explict-sync-quot-in-wiki-nixos-org"></a>
 
-驱动版本 555 及更高版本引入了显式同步支持，显著改善了 Wayland 下的帧速率，并减少了闪烁和卡顿现象。为了获得最佳的 Wayland 体验，强烈建议使用最新的 NVIDIA 驱动程序。
+英伟达从555版驱动开始支持显式同步。这项功能可以提高Wayland下的帧率，减少画面闪烁和卡顿。建议使用最新版英伟达驱动。
 
 ## 技巧与窍门
 
@@ -249,15 +263,15 @@ Wayland需要启用内核模式设置(kernel mode setting)：
 
 ### 查看nixos-hardware
 
-要查找适合你设备的硬件配置，请查看[nixos-hardware项目](https://github.com/NixOS/nixos-hardware)。这些配置通常能帮助解决驱动问题。如果已有适合的配置，请按照上游文档启用所需的模块。
+你可以[在nixos-hardware中查找适合你设备的配置](https://github.com/NixOS/nixos-hardware)。如果找到了对应型号，请按照项目文档启用所需的模块。这些配置通常有助于解决驱动问题。
 
 ### 多启动配置
 
-想象一下，你有一台笔记本电脑，大多数时候以合盖模式使用（接驳、连接外部显示器并接通电源），但有时也会在外出时使用。
+如果你在家时常合上笔记本电脑的屏幕，接上电源和外接显示器，出门时又需要靠电池供电，可以为这两种场景分别准备一套启动配置。
 
-在合盖模式下，使用 PRIME 同步可能会带来更好的性能、外部显示器支持等，但代价是可能会（但不总是）降低电池续航。然而，在外出使用笔记本电脑时，你可能更倾向于使用卸载模式。
+接通电源时，可以使用PRIME同步模式，以提高性能并改善对外接显示器的支持。外出时，切换到卸载模式有助于延长电池续航。
 
-NixOS 支持"特化(specialisations)"功能，允许你在重建系统时自动生成不同的启动配置文件。例如，我们可以默认启用 PRIME 同步，但也创建一个"on-the-go"特化，禁用 PRIME 同步并启用卸载模式：
+通过NixOS的特化功能（specialisations），你可以在重建系统时生成多套启动配置。假设默认配置已启用PRIME同步模式，下面的示例会添加一个名为`on-the-go`的特化配置，关闭同步模式并启用卸载模式。
 
 ```nix configuration.nix
 {
@@ -274,25 +288,29 @@ NixOS 支持"特化(specialisations)"功能，允许你在重建系统时自动�
 }
 ```
 
-（你也可以在这里添加其他与 NVIDIA 完全无关的设置，比如电源配置方案等。）
+你还可以在特化配置中调整其他设置，例如电源方案。
 
-重建并重启后，你会在启动菜单中每个 Generation 下看到一个"on-the-go"选项，允许你以该 Generation 的 on-the-go 特化模式启动。
+重建系统并重启后，在启动菜单中找到刚生成的那一代系统。外出时，选择这一代下的`on-the-go`选项即可使用卸载模式。
 
 另请参阅[nixos-hardware的PRIME配置示例](https://github.com/NixOS/nixos-hardware/blob/master/common/gpu/nvidia/prime.nix)。
 
 ### 在非NixOS系统上使用GPU
 
-在非NixOS系统上运行Nix打包的软件时，可以使用[nixGL项目提供的GL驱动包装器](https://github.com/guibou/nixGL)。你需要在你的发行版上安装 GPU 驱动（用于内核模块）。安装了nixGL后，运行`nixGL foobar`来代替`foobar`。
+如果你在其他Linux发行版上运行由Nix打包的程序，可以使用[nixGL提供的GL驱动包装器](https://github.com/guibou/nixGL)。
 
-注意，nixGL并非英伟达显卡专用，它应该适用于几乎任何GPU。
+先在你的发行版中安装GPU驱动，以提供所需的内核模块。然后安装nixGL。例如，如果原先用`foobar`启动程序，安装后请改用`nixGL foobar`。
+
+除了英伟达显卡，nixGL也适用于大多数其他显卡。
 
 ### CUDA与使用GPU进行计算
 
-参见[CUDA维基页面](https://wiki.nixos.org/wiki/CUDA)。
+请参阅NixOS维基的[CUDA词条](https://wiki.nixos.org/wiki/CUDA)。
 
 ### 多进程服务(MPS)
 
-[NVIDIA多进程服务(MPS)](https://docs.nvidia.com/deploy/mps/index.html) 允许多个CUDA进程共享同一个GPU上下文。NixOS没有为MPS提供专用模块，因此需要自定义systemd服务：
+多个CUDA进程可以通过NVIDIA多进程服务（MPS）共享同一个GPU上下文。有关工作原理，请参阅[NVIDIA的MPS文档](https://docs.nvidia.com/deploy/mps/index.html)。
+
+NixOS没有为MPS提供专用模块。你可以按下面的示例创建systemd服务。
 
 ```nix configuration.nix
 { config, pkgs, ... }:
@@ -316,7 +334,9 @@ NixOS 支持"特化(specialisations)"功能，允许你在重建系统时自动�
 }
 ```
 
-> **警告：** `path`选项是必需的。MPS控制守护进程使用`execlp`来启动`nvidia-cuda-mps-server`，该程序必须位于服务的`PATH`中。如果没有它，守护进程看似正常启动，但会静默地无法启动服务器进程。CUDA客户端将收到 Error 805 (`cudaErrorMpsConnectionFailed`)。
+> **警告：** 请保留`path`选项。MPS控制守护进程通过`execlp`启动`nvidia-cuda-mps-server`，因此服务的`PATH`必须包含该程序所在的目录。
+>
+> 如果找不到该程序，控制守护进程看起来仍能正常启动，但服务器进程不会启动，也不会显示错误提示。此时，CUDA客户端会收到错误805（`cudaErrorMpsConnectionFailed`）。
 
 要在Docker容器中使用MPS，必须挂载MPS管道目录并共享主机IPC命名空间。容器的基本配置请参见[Docker词条](https://wiki.nixos.org/wiki/Docker)。
 
@@ -332,7 +352,9 @@ services:
 
 ### 运行特定版本的英伟达驱动
 
-要在NixOS中运行特定版本的英伟达驱动，你可以通过指定所需的版本及对应的SHA256哈希值来自定义配置。以下是使用英伟达驱动版本`555.58.02`的配置示例：
+如果你使用较新的内核，Nixpkgs提供的驱动可能无法正常构建。此时可以尝试固定驱动版本。[^5]
+
+在配置中指定驱动版本和对应的SHA256哈希值。下面以`555.58.02`版驱动为例。
 
 ```nix configuration.nix
 { config, ... }:
@@ -348,13 +370,11 @@ services:
 };
 ```
 
-在此配置中：
+要改用其他版本，请按以下步骤操作。
 
-- 将 `version` 替换为所需的驱动版本。
-- 更新 SHA256 哈希值以匹配你想要使用的新版本。
-- 更新配置后，运行 `sudo nixos-rebuild switch` 以应用更改并加载指定的驱动版本。
-
-这样可以固定 NixOS 安装中使用的具体驱动版本。如果你正在运行最新的内核，可能需要这样做，因为打包的驱动可能无法正常构建。[^5]
+1. 将`version`改为所需的驱动版本。
+2. 将各项SHA256哈希值更新为该版本对应的值。
+3. 运行`sudo nixos-rebuild switch`，应用配置并加载指定版本的驱动。
 
 ## 疑难解答
 
@@ -362,7 +382,7 @@ services:
 
 ### 启动进入文本模式
 
-如果你遇到了启动进入文本模式的问题，可以尝试手动添加英伟达内核模块：
+如果系统启动后只显示文本终端，无法进入图形界面，可以尝试手动添加英伟达内核模块。
 
 ```nix
 boot.initrd.kernelModules = [ "nvidia" ];
@@ -371,15 +391,17 @@ boot.extraModulePackages = [ config.boot.kernelPackages.nvidia_x11 ];
 
 ### 画面撕裂问题
 
-首先，尝试切换到 PRIME 同步模式，如上所述。如果不起作用，尝试强制合成管道(composition pipeline)。
+如果你在X11下使用PRIME，可以先尝试同步模式。如果画面仍然撕裂，可以尝试强制启用完整合成管道（composition pipeline）。
 
-> 注意：强制全合成管道已被报告会降低某些OpenGL应用的性能，并可能在WebGL中引发问题。它还会显著增加驱动在负载后降频所需的时间。
+> 注意：强制启用完整合成管道可能会降低部分OpenGL应用的性能，也可能导致WebGL应用显示异常。高负载任务结束后，显卡还可能需要更长时间才能降低时钟频率。
 
 ```nix configuration.nix
 hardware.nvidia.forceFullCompositionPipeline = true;
 ```
 
 ### Picom 闪烁问题
+
+如果使用Picom时画面闪烁，可以尝试以下配置。
 
 ```conf ~/.config/picom/picom.conf
 unredir-if-possible = false;
@@ -389,25 +411,25 @@ vsync = true;
 
 ### 挂起/恢复时的图形损坏和系统崩溃
 
-`powerManagement.enable = true` 有时可以解决这个问题，但其本身不稳定，且已知会导致挂起问题。
+如果系统从挂起状态恢复后出现花屏或崩溃，可以尝试设置`powerManagement.enable = true`。这项设置本身也可能导致挂起异常。
 
-`hardware.nvidia.powerManagement.enable = true` 有时也可以解决这个问题；其默认值为 `false`。
+另一个办法是设置`hardware.nvidia.powerManagement.enable = true`，启用英伟达驱动的电源管理功能。该选项默认为`false`。
 
-> 注意：当启用`hardware.nvidia.powerManagement.enable`选项时，驱动默认将视频内存保存到`/tmp`。如果`/tmp`由tmpfs（内存）支持，且GPU VRAM使用量超出可用空间，系统将无法恢复，你会看到黑屏。
+> 注意：启用`hardware.nvidia.powerManagement.enable`后，驱动默认将显存内容保存到`/tmp`。如果`/tmp`使用tmpfs，且可用空间不足以容纳显存内容，系统可能无法正常恢复，导致黑屏。
 >
-> 要解决此问题，请使用内核参数将临时文件重定向到具有足够容量的存储位置（例如 `/var/tmp`）：
+> 遇到这种情况，可以通过内核参数指定一个空间充足的目录，例如`/var/tmp`。
 >
 > ```nix configuration.nix
 > boot.kernelParams = [ "nvidia.NVreg_TemporaryFilePath=/var/tmp" ];
 > ```
 
-如果你有现代英伟达显卡（图灵架构或更新），你可能还想了解 `hardware.nvidia.powerManagement.finegrained` 选项：[动态电源管理](https://download.nvidia.com/XFree86/Linux-x86_64/460.73.01/README/dynamicpowermanagement.html)
+如果你的英伟达显卡采用图灵或更新的架构，可以使用`hardware.nvidia.powerManagement.finegrained`选项。有关详情，请参阅[NVIDIA动态电源管理文档](https://download.nvidia.com/XFree86/Linux-x86_64/460.73.01/README/dynamicpowermanagement.html)。
 
 为防止GNOME Shell在休眠期间访问图形硬件，可以尝试[在休眠前暂停GNOME Shell](https://discourse.nixos.org/t/suspend-resume-cycling-on-system-resume/32322/12)。系统唤醒后，再恢复该进程。[^6]
 
 ---
 
-如果你在从挂起唤醒后出现图形损坏，并且上述设置导致系统在唤醒后约 20-30 秒重新进入休眠状态，以下方法可能同时解决这两个问题：
+有时，系统从挂起状态恢复后会出现花屏。尝试上述设置后，系统又可能在唤醒后约20到30秒内自动休眠。如果你同时遇到这两个问题，可以尝试下面的配置。它会在挂起或休眠前暂停GNOME Shell，在系统唤醒后恢复该进程，并启用英伟达驱动的电源管理功能。
 
 ```nix configuration.nix
 {
@@ -457,11 +479,11 @@ vsync = true;
 }
 ```
 
-### 笔记本电脑上黑屏或"什么都不管用"
+### 笔记本电脑黑屏 <a id="笔记本电脑上黑屏或-quot-什么都不管用-quot"></a>
 
-英特尔的内核模块`i915`或AMD的`amdgpu`可能会与英伟达驱动发生冲突。这可能导致切换到虚拟终端或退出X会话时出现黑屏。另请参见[NVIDIA显卡与i915内核模块冲突的讨论](https://discourse.nixos.org/t/nvidia-gpu-and-i915-kernel-module/21307/3)。
+如果切换到虚拟终端或退出X会话时出现黑屏，可能是英特尔集显的`i915`模块或AMD集显的`amdgpu`模块与英伟达驱动发生了冲突。另请参见[NVIDIA显卡与i915内核模块冲突的讨论](https://discourse.nixos.org/t/nvidia-gpu-and-i915-kernel-module/21307/3)。
 
-可以尝试将集显的内核模块加入黑名单来禁用集显。请根据显卡型号选择以下配置：
+你可以尝试将集显的内核模块加入黑名单，以禁用集显。请根据集显型号选择对应的配置。
 
 ```nix
 # 英特尔
@@ -472,13 +494,13 @@ boot.kernelParams = [ "module_blacklist=amdgpu" ];
 
 ### NVIDIA Docker容器
 
-参见[Docker词条中的NVIDIA容器配置](https://wiki.nixos.org/wiki/Docker#NVIDIA_Docker_Containers)。
+请参阅Docker词条，了解[如何在Docker容器中使用NVIDIA显卡](https://wiki.nixos.org/wiki/Docker#NVIDIA_Docker_Containers)。
 
 ## 禁用
 
 ### 来自英伟达的内核模块 <a id="禁用-英伟达内核模块"></a>
 
-通常情况下，可以通过从`services.xserver.videoDrivers`中移除`"nvidia"`来完全禁用 NVIDIA 的内核模块。如果此方法无效，您还可以手动将相应的内核模块列入黑名单：
+通常，从`services.xserver.videoDrivers`列表中移除`"nvidia"`即可禁用英伟达内核模块。如果模块仍会加载，可以手动将它们加入黑名单。
 
 ```nix
 { 
@@ -492,11 +514,11 @@ boot.kernelParams = [ "module_blacklist=amdgpu" ];
 }
 ```
 
-### [Nouveau](https://zh.wikipedia.org/wiki/nouveau) <a id="禁用-nouveau"></a>
+### Nouveau <a id="禁用-nouveau"></a>
 
-可以通过将`nouveau`内核模块加入黑名单来禁用Nouveau驱动：
+要禁用Nouveau驱动，请将`nouveau`内核模块加入黑名单。
 
-> 注意：使用专有驱动程序时，默认情况下会执行此操作。
+> 注意：使用专有驱动时，系统默认会将`nouveau`加入黑名单。
 
 ```nix
 {
@@ -504,7 +526,7 @@ boot.kernelParams = [ "module_blacklist=amdgpu" ];
 }
 ```
 
-请注意，同时禁用英伟达内核模块和Nouveau会彻底禁用GPU。
+> **警告：** 同时禁用英伟达内核模块和Nouveau会使这块显卡无法使用。
 
 [^1]: [NVIDIA Transitions Fully Towards Open-Source GPU Kernel Modules](https://developer.nvidia.com/blog/nvidia-transitions-fully-towards-open-source-gpu-kernel-modules/)
 

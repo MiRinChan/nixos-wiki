@@ -745,7 +745,15 @@ async function renderAllEntries(template, entries, entryTopLevelSegments) {
   return segmentsByCategory;
 }
 
+const stylesheets = ["styles-base.css", "styles-code-light.css", "styles-code-dark.css"];
+
+// The homepage can paint without another network round trip. Article pages
+// share cacheable stylesheets across direct visits.
 async function renderHomePage(template, entries, entryTopLevelSegments) {
+  const styles = await Promise.all(stylesheets.map((file) => readRequiredFile(path.join(rootDir, file), "样式表")));
+  template = template.replace("{{stylesheets}}", () => `<style>
+${styles.join("\n")}
+    </style>`);
   const home = renderPage(template, siteConfig.siteTitle, await renderHome(entries), buildEditUrl("index.md"), [], '', escapeHtml(siteConfig.siteTitle), entryTopLevelSegments);
   await fs.writeFile(path.join(buildOutDir, "index.html"), home, "utf8");
 }
@@ -822,7 +830,9 @@ async function renderSpecialCategoriesPage(template, segmentsByCategory, entryIn
 }
 
 export async function build() {
-  const template = await readRequiredFile(templatePath, "页面模板");
+  const sourceTemplate = await readRequiredFile(templatePath, "页面模板");
+  const links = stylesheets.map((file) => `<link rel="stylesheet" href="{{asset_prefix}}${file}" />`);
+  const template = sourceTemplate.replace("{{stylesheets}}", links.join("\n    "));
   const entries = await listEntries();
   const entryTopLevelSegments = new Set(entries.map((entry) => entry.segments[0]));
   const categoriesDir = path.join(rootDir, "categories");
@@ -836,7 +846,7 @@ export async function build() {
 
   try {
     const segmentsByCategory = await renderAllEntries(template, entries, entryTopLevelSegments);
-    await renderHomePage(template, entries, entryTopLevelSegments);
+    await renderHomePage(sourceTemplate, entries, entryTopLevelSegments);
 
     const { childCategoriesByParent, catMarkdownCache } = await collectCategoryRelations(segmentsByCategory, categoriesDir);
 

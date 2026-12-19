@@ -8,20 +8,13 @@
 支持 markdown 也可以 html, 当然 javascript 也是可以的，在提交文本时太复杂的脚本将会被拒绝。
 </div>
 
-<script>
-  setInterval(() => {
-    let d = document.getElementById('asdasd');
-      d.style.position = 'relative';
-      d.style.top = Math.random()+'px';
-      d.style.left = Math.random()+'px';
-  }, 1);
-</script>
-
-<video controls width="250">
+<video controls width="250" aria-label="无声视频示例，红色花朵的特写">
   <source src="flower.webm" type="video/webm" />
   不支持视频。
 </video>
 
+<details>
+<summary>查看Internet Explorer动画示例</summary>
 <img
   src="internet.gif"
   alt="Internet Explorer"
@@ -29,6 +22,7 @@
   width="100px"
   title="is not support."
 />
+</details>
 
 ## h2 副标题
 
@@ -39,20 +33,13 @@
 支持 markdown 也可以 html, 当然 javascript 也是可以的，在提交文本时太复杂的脚本将会被拒绝。
 </div>
 
-<script>
-  setInterval(() => {
-    let d = document.getElementById('asdasd');
-      d.style.position = 'relative';
-      d.style.top = Math.random()+'px';
-      d.style.left = Math.random()+'px';
-  }, 1);
-</script>
-
-<video controls width="250">
+<video controls width="250" aria-label="无声视频示例，红色花朵的特写">
   <source src="flower.webm" type="video/webm" />
   不支持视频。
 </video>
 
+<details>
+<summary>查看Internet Explorer动画示例</summary>
 <img
   src="internet.gif"
   alt="Internet Explorer"
@@ -60,6 +47,7 @@
   width="100px"
   title="is not support."
 />
+</details>
 
 ## h2 副标题
 ```
@@ -166,7 +154,7 @@ print("1")
 
 [链接：MediaWiki 檄文一则](https://nixoscn.org/FAQ/%E4%B8%BA%E4%BB%80%E4%B9%88%20NixOSCN.org%EF%BC%9F)
 
-[有标题的链接](https://nixoscn.org/FAQ/%E4%B8%BA%E4%BB%80%E4%B9%88%20NixOSCN.org%EF%BC%9F "MediaWiki 檄文一则")
+[MediaWiki檄文一则（带标题的链接）](https://nixoscn.org/FAQ/%E4%B8%BA%E4%BB%80%E4%B9%88%20NixOSCN.org%EF%BC%9F "MediaWiki 檄文一则")
 
 ## 有图有真相
 
@@ -281,6 +269,8 @@ https://nixoscn.org — 裸 URL 自动变成链接。
 
 ```mermaid
 graph TD
+    accTitle: 判断流程
+    accDescr: 开始后进行判断。结果为是时执行，为否时跳过，然后结束。
     A[开始] --> B{判断}
     B -->|是| C[执行]
     B -->|否| D[跳过]

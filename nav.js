@@ -6,11 +6,22 @@
 (function () {
     const content = document.getElementById("wiki-content");
     const progress = document.getElementById("wiki-progress");
-    const skipLink = document.querySelector(".skip-link");
-    const status = document.getElementById("wiki-navigation-status");
     const reduceMotionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
     if (!content || !progress || !window.fetch || !window.DOMParser) return;
 
+    // Only overflowing blocks need a keyboard stop for horizontal scrolling.
+    const blocks = window.ResizeObserver && new ResizeObserver((entries) => {
+        for (const { target } of entries) {
+            if (target.scrollWidth > target.clientWidth) target.tabIndex = 0;
+            else target.removeAttribute("tabindex");
+        }
+    });
+    function observeBlocks() {
+        if (!blocks) return;
+        blocks.disconnect();
+        for (const block of content.querySelectorAll("pre, .table-scroll")) blocks.observe(block);
+    }
+    observeBlocks();
     const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
     let navToken = 0;
@@ -33,7 +44,7 @@
         progress.style.opacity = "1";
         progress.style.width = "0%";
         void progress.offsetWidth; // force reflow so the crawl restarts
-        progress.style.transition = "width 8s cubic-bezier(0.1, 0.75, 0.2, 1)";
+        progress.style.transition = reduceMotionQuery.matches ? "none" : "width 8s cubic-bezier(0.1, 0.75, 0.2, 1)";
         progress.style.width = "85%";
     }
 
@@ -54,13 +65,22 @@
         }, 220));
     }
 
-    function applyScroll(url) {
-        const hash = new URL(url).hash;
-        if (hash && typeof window.wikiScrollToHash === "function") {
-            window.wikiScrollToHash(hash);
-        } else {
-            window.scrollTo(0, 0);
+    function applyScroll(url, position) {
+        const previousLink = document.links[position?.linkIndex];
+        if (previousLink && previousLink.href === position.linkHref && previousLink.getClientRects().length) {
+            previousLink.focus({ preventScroll: true });
+            window.scrollTo(position.scrollX, position.scrollY);
+            return;
         }
+        const hash = new URL(url).hash;
+        if (hash && window.wikiScrollToHash?.(hash)) return;
+
+        const heading = document.querySelector("header h1");
+        const title = heading?.getClientRects().length ? heading : content.querySelector("h1");
+        const target = title || content;
+        target.tabIndex = -1;
+        target.focus({ preventScroll: true });
+        window.scrollTo(position?.scrollX || 0, position?.scrollY || 0);
     }
 
     async function navigate(url, push, savedPosition) {
@@ -99,7 +119,8 @@
             window.location.href = url;
             return;
         }
-        const newHeading = doc.querySelector("h1");
+        responseUrl.hash = new URL(url).hash;
+        const newHeader = doc.querySelector("body > header");
         const newFooter = doc.querySelector("footer");
         const newToc = doc.getElementById("toc");
 
@@ -107,10 +128,17 @@
         if (!reduceMotionQuery.matches) await delay(160);
         if (token !== navToken) return;
 
+        if (push) {
+            history.replaceState({ ...history.state, scrollX, scrollY,
+                linkIndex: Array.prototype.indexOf.call(document.links, document.activeElement),
+                linkHref: document.activeElement?.href,
+            }, "");
+        }
         content.innerHTML = newContent.innerHTML;
 
-        const heading = document.querySelector("h1");
-        if (heading && newHeading) heading.innerHTML = newHeading.innerHTML;
+        observeBlocks();
+        const header = document.querySelector("body > header");
+        if (header && newHeader) header.innerHTML = newHeader.innerHTML;
 
         const footer = document.querySelector("footer");
         if (footer && newFooter) footer.innerHTML = newFooter.innerHTML;
@@ -140,14 +168,12 @@
 
         const historyUrl = responseUrl.href;
         if (push) {
-            history.replaceState({ ...history.state, scrollX: scrollX, scrollY: scrollY }, "");
             history.pushState({}, "", historyUrl);
         } else if (historyUrl !== window.location.href) {
             history.replaceState(history.state, "", historyUrl);
         }
         const currentUrl = responseUrl;
         currentPage = currentUrl.pathname + currentUrl.search;
-        if (skipLink) skipLink.setAttribute("href", "#wiki-content");
 
         content.classList.remove("wiki-fading");
 
@@ -164,16 +190,7 @@
         }
         if (token !== navToken) return;
 
-        const focusTarget = heading || content;
-        focusTarget.setAttribute("tabindex", "-1");
-        focusTarget.focus({ preventScroll: true });
-        if (status) status.textContent = `${document.title} 已加载`;
-
-        if (savedPosition && !currentUrl.hash) {
-            window.scrollTo(savedPosition.scrollX || 0, savedPosition.scrollY || 0);
-        } else {
-            applyScroll(historyUrl);
-        }
+        applyScroll(historyUrl, savedPosition);
         finishProgress();
         currentController = null;
     }
@@ -219,7 +236,11 @@
     window.addEventListener("popstate", function (event) {
         const page = window.location.pathname + window.location.search;
         if (page === currentPage) {
-            if (window.location.hash) applyScroll(window.location.href);
+            // Let native same-document navigation finish before moving focus.
+            const href = window.location.href;
+            requestAnimationFrame(() => {
+                if (window.location.href === href) applyScroll(href, event.state);
+            });
             return;
         }
         navigate(window.location.href, false, event.state);

@@ -15,12 +15,12 @@
 */
 
 :root {
-  --main: oklch(55% 0.25 262);
+  --main: #154fb3;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --main: oklch(70% 0.15 260);
+    --main: #92baff;
   }
 }
 
@@ -29,6 +29,8 @@ body {
   margin: 0 auto;
   padding: 1em;
   text-autospace: normal;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
   color: #24292e;
   background-color: #ffffff;
 }
@@ -61,7 +63,7 @@ hr {
   margin: 1em 0;
 }
 
-img {
+img, video {
   max-inline-size: 100%;
   block-size: auto;
 }
@@ -100,6 +102,43 @@ pre code {
   border-radius: 0;
   background: none;
   font-size: 0.85em;
+}
+
+header.autoInject nav {
+  font: bold 1.25em serif;
+}
+
+header.autoInject h1 {
+  margin-block: 0.25em;
+  line-height: 1.35;
+}
+
+:focus-visible {
+  outline: 3px solid var(--main);
+  outline-offset: 3px;
+}
+
+.code-container pre:focus-visible, .table-scroll:focus-visible {
+  outline-offset: -3px;
+}
+
+.table-scroll {
+  overflow-x: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skip-link:any-link, #wiki-content, .toc-toggle, .toc-collapse-toggle::after {
+    transition: none;
+  }
+}
+
+@media (forced-colors: active) {
+  :focus-visible {
+    outline-color: Highlight !important;
+  }
+  .toc a:any-link {
+    color: LinkText;
+  }
 }
 
 /* Table styles */
@@ -161,12 +200,12 @@ a:link {
 }
 
 a:visited {
-  color: oklch(from var(--main) calc(l - 0.06) calc(c - 0.1) h);
+  color: #633594;
 }
 
 @media (prefers-color-scheme: dark) {
   a:visited {
-    color: oklch(from var(--main) calc(l + 0.6) calc(c + 0.1) h);
+    color: #d4b5ff;
   }
 }
 
@@ -175,7 +214,8 @@ input {
   display: inline-block;
 
 
-  font-size: 0.7em;
+  font-size: 1em;
+  max-inline-size: 100%;
   color: black;
   vertical-align: baseline;
   line-height: normal;
@@ -183,7 +223,7 @@ input {
 
   /* box */
   background-color: white;
-  border: 1px solid #e6e6e6; 
+  border: 1px solid #737373;
   border-radius: 6px;
   padding-block: 0.2em;
   padding-block-start: 0.23em;
@@ -196,7 +236,7 @@ button {
   /* layout */
   display: inline-block;
   margin: 0;
-  font-size: 0.64em;
+  font-size: 1em;
   color: #000000;
   text-align: center;
   --btn-bg: #e4e4e4;
@@ -218,7 +258,6 @@ button:active {
 
 /* input :focus — blue outline as seen in photo */
 input:focus {
-  outline: none;
   border-color: #0a84ff; /* -apple-system-blue */
   box-shadow: 0 0 0 3px rgba(10, 132, 255, 0.25);
 }
@@ -227,30 +266,30 @@ input:focus {
   input {
     color: #e6edf3;
     background-color: #161b22;
-    border-color: #30363d;
+    border-color: #828c98;
   }
 
   button {
     color: #e6edf3;
-    border-color: #30363d;
+    border-color: #828c98;
     --btn-bg: #21262d;
   }
 }
 
 /* Skip link — visually hidden until focused via keyboard */
-.skip-link {
-  position: absolute;
+.skip-link:any-link {
+  position: fixed;
   left: 0.5em;
   top: -3em;
   z-index: 2000;
   padding: 0.4em 0.8em;
-  background-color: var(--main);
+  background-color: #154fb3;
   color: #ffffff;
   border-radius: 6px;
   transition: top 0.15s ease;
 }
 
-.skip-link:focus {
+.skip-link:any-link:focus {
   top: 0.5em;
 }
 
@@ -271,6 +310,7 @@ input:focus {
 
 .toc-collapse-toggle {
   inline-size: 100%;
+  min-block-size: 32px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -321,7 +361,8 @@ input:focus {
   color: var(--main);
 }
 
-.toc a.active {
+.toc a[aria-current] {
+  text-decoration: underline;
   color: var(--main);
   font-weight: bold;
 }
@@ -331,8 +372,8 @@ input:focus {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 1.4em;
-  height: 1.4em;
+  width: 28px;
+  height: 28px;
   margin-inline-start: 0.2em;
   padding: 0;
   border: none;
@@ -341,7 +382,7 @@ input:focus {
   font-size: 0.75em;
   vertical-align: middle;
   color: inherit;
-  opacity: 0.5;
+  opacity: 0.85;
   transition: transform 0.2s ease;
 }
 
@@ -408,13 +449,14 @@ input:focus {
   }
 
   .toc {
+    box-sizing: border-box;
     position: fixed;
     inset-block-start: 1em;
     inset-inline-start: max(1em, calc((100vw - 46em) / 2 - var(--toc-width) - 2em));
     inline-size: var(--toc-width);
     max-block-size: calc(100vh - 2em);
     overflow-y: auto;
-    padding: 0.5em 0;
+    padding: 0.5em;
     scrollbar-width: thin;
   }
 
@@ -469,6 +511,7 @@ input:focus {
 }
 
 .markdown-alert-title svg {
+  fill: currentColor;
   vertical-align: middle;
   margin-inline-end: 0.3em;
 }
@@ -477,115 +520,68 @@ input:focus {
 .markdown-alert-note {
   border-color: oklch(55% 0.18 250);
   background: oklch(55% 0.18 250 / 0.08);
-  .markdown-alert-title {
-    color: oklch(55% 0.18 250);
-  }
-  .markdown-alert-title svg {
-    fill: oklch(55% 0.18 250);
-  }
 }
 
 /* Tip — green */
 .markdown-alert-tip {
   border-color: oklch(55% 0.18 145);
   background: oklch(55% 0.18 145 / 0.08);
-  .markdown-alert-title {
-    color: oklch(55% 0.18 145);
-  }
-  .markdown-alert-title svg {
-    fill: oklch(55% 0.18 145);
-  }
 }
 
 /* Important — purple */
 .markdown-alert-important {
   border-color: oklch(50% 0.18 300);
   background: oklch(50% 0.18 300 / 0.08);
-  .markdown-alert-title {
-    color: oklch(50% 0.18 300);
-  }
-  .markdown-alert-title svg {
-    fill: oklch(50% 0.18 300);
-  }
 }
 
 /* Warning — yellow */
 .markdown-alert-warning {
   border-color: oklch(60% 0.18 85);
   background: oklch(60% 0.18 85 / 0.08);
-  .markdown-alert-title {
-    color: oklch(60% 0.18 85);
-  }
-  .markdown-alert-title svg {
-    fill: oklch(60% 0.18 85);
-  }
 }
 
 /* Caution — red */
 .markdown-alert-caution {
   border-color: oklch(50% 0.2 25);
   background: oklch(50% 0.2 25 / 0.08);
-  .markdown-alert-title {
-    color: oklch(50% 0.2 25);
-  }
-  .markdown-alert-title svg {
-    fill: oklch(50% 0.2 25);
-  }
 }
 
 @media (prefers-color-scheme: dark) {
   .markdown-alert-note {
     border-color: oklch(70% 0.12 250);
     background: oklch(70% 0.12 250 / 0.1);
-    .markdown-alert-title {
-      color: oklch(70% 0.12 250);
-    }
-    .markdown-alert-title svg {
-      fill: oklch(70% 0.12 250);
-    }
   }
 
   .markdown-alert-tip {
     border-color: oklch(70% 0.12 145);
     background: oklch(70% 0.12 145 / 0.1);
-    .markdown-alert-title {
-      color: oklch(70% 0.12 145);
-    }
-    .markdown-alert-title svg {
-      fill: oklch(70% 0.12 145);
-    }
   }
 
   .markdown-alert-important {
     border-color: oklch(65% 0.12 300);
     background: oklch(65% 0.12 300 / 0.1);
-    .markdown-alert-title {
-      color: oklch(65% 0.12 300);
-    }
-    .markdown-alert-title svg {
-      fill: oklch(65% 0.12 300);
-    }
   }
 
   .markdown-alert-warning {
     border-color: oklch(75% 0.12 85);
     background: oklch(75% 0.12 85 / 0.1);
-    .markdown-alert-title {
-      color: oklch(75% 0.12 85);
-    }
-    .markdown-alert-title svg {
-      fill: oklch(75% 0.12 85);
-    }
   }
 
   .markdown-alert-caution {
     border-color: oklch(65% 0.15 25);
     background: oklch(65% 0.15 25 / 0.1);
-    .markdown-alert-title {
-      color: oklch(65% 0.15 25);
-    }
-    .markdown-alert-title svg {
-      fill: oklch(65% 0.15 25);
-    }
   }
+}
+
+[data-footnote-ref] {
+  vertical-align: super;
+  font-size: smaller;
+  line-height: 0;
+}
+
+[data-footnote-backref] {
+  display: inline-block;
+  min-inline-size: 28px;
+  min-block-size: 28px;
+  text-align: center;
 }

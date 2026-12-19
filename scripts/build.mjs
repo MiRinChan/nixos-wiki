@@ -41,7 +41,7 @@ import {
 
 let buildOutDir = outDir;
 
-marked.use(footnote({ description: "脚注" }));
+marked.use(footnote({ description: "脚注", backRefLabel: "返回正文" }));
 marked.use(alert({
   variants: [
     { type: "note", title: "备注", icon: '<svg class="octicon octicon-info mr-2" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M0 8a8 8 0 1 1 16 0A8 8 0 0 1 0 8Zm8-6.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13ZM6.5 7.75A.75.75 0 0 1 7.25 7h1a.75.75 0 0 1 .75.75v2.75h.25a.75.75 0 0 1 0 1.5h-2a.75.75 0 0 1 0-1.5h.25v-2h-.25a.75.75 0 0 1-.75-.75ZM8 6a1 1 0 1 1 0-2 1 1 0 0 1 0 2Z"></path></svg>' },
@@ -84,7 +84,8 @@ marked.use({
     heading({ tokens, depth }) {
       const text = this.parser.parseInline(tokens);
       // Extract explicit id from inline HTML like <a id="foo"></a>
-      const explicitId = text.match(/<[^>]*?\bid\s*=\s*"([^"]*)"[^>]*>/i)?.[1];
+      const marker = /<a\s+id\s*=\s*["']([^"']+)["']\s*>\s*<\/a>/i;
+      const explicitId = text.match(marker)?.[1];
       const baseId = explicitId || text
         .replace(/<[^>]*>/g, "")
         .toLowerCase()
@@ -100,7 +101,26 @@ marked.use({
         while (headingIds.has(id)) id = `${baseId}-${suffix++}`;
       }
       headingIds?.add(id);
-      return `<h${depth} id="${id}">${text}</h${depth}>`;
+      const label = text.replace(marker, "").trim();
+      // Let the link take focus when it is the entire heading. Firefox
+      // otherwise reports both the heading and its link on fragment loads.
+      const focus = /^<a\s[^>]*href=(?:(?!<\/a>)[\s\S])*<\/a>$/i.test(label) ? "" : ' tabindex="-1"';
+      return `<h${depth} id="${escapeHtml(unescapeAttributeUrl(id))}"${focus}>${label}</h${depth}>`;
+    },
+    listitem(item) {
+      if (!item.task) return false;
+      const html = marked.Renderer.prototype.listitem.call(this, item);
+      // Keep inline markup and avoid reading the Markdown source as a label.
+      return html.replace(/(<input [^>]*type="checkbox">)(.*?)(?=<\/p>|<\/li>|<[uo]l>)/s,
+        "<label>$1$2</label>");
+    },
+    table(token) {
+      const html = marked.Renderer.prototype.table.call(this, token);
+      return `<div class="table-scroll">${html}</div>`;
+    },
+    tablecell(token) {
+      const html = marked.Renderer.prototype.tablecell.call(this, token);
+      return token.header ? html.replace("<th", '<th scope="col"') : html;
     },
     code({ text, lang: infostring }) {
       // Mermaid diagrams: output raw <pre class="mermaid"> for client-side rendering
@@ -144,9 +164,28 @@ marked.use({
 });
 
 export function renderMarkdown(markdown) {
-  headingIds = new Set();
+  headingIds = new Set(["wiki-content", "wiki-progress", "toc", "toc-tree", "footnote-label"]);
   try {
-    return marked.parse(markdown);
+    // The source label can differ from the number shown in the article.
+    const refs = new Map();
+    const counts = new Map();
+    return marked.parse(markdown)
+      // Orca announces a separate "superscript" role when navigating a <sup>.
+      .replace(/<sup><a id="([^"]+)" href="#([^"]+)" data-footnote-ref aria-describedby="footnote-label">(\d+)<\/a><\/sup>/g,
+        (_, id, target, number) => {
+          const occurrence = (counts.get(number) ?? 0) + 1;
+          counts.set(number, occurrence);
+          refs.set(id, { number, occurrence });
+          // marked-footnote already percent-encodes the DOM id.
+          return `<a id="${id}" href="#${encodeURIComponent(target)}" data-footnote-ref aria-label="脚注${number}">${number}</a>`;
+        })
+      .replace(/href="#([^"]+)" data-footnote-backref aria-label="返回正文"/g,
+        (match, id) => {
+          if (!refs.has(id)) return match;
+          const { number, occurrence } = refs.get(id);
+          const suffix = counts.get(number) > 1 ? `第${occurrence}次` : "";
+          return `href="#${encodeURIComponent(id)}" data-footnote-backref aria-label="返回脚注${number}的${suffix}引用处"`;
+        });
   } finally {
     headingIds = null;
   }
@@ -188,7 +227,7 @@ function buildFooterHtml(editUrl) {
         href="${escapeHtml(editUrl)}"
         target="_blank"
         rel="noreferrer"
-        >${escapeHtml(siteConfig.editLinkLabel)}</a
+        >${escapeHtml(siteConfig.editLinkLabel)}（在新标签页打开）</a
       >`,
     );
   }
@@ -224,6 +263,7 @@ function renderPage(template, title, content, editUrl, pageSegments = [], assetP
     .replaceAll("{{canonical_url}}", escapeHtml(canonicalUrl))
     .replaceAll("{{site_name}}", escapeHtml(siteConfig.siteTitle))
     .replaceAll("{{site_link}}", buildSiteLink())
+    .replaceAll("{{parents}}", pageSegments.length > 1 ? buildParentLinks(pageSegments) : "")
     .replaceAll("{{heading}}", heading)
     .replaceAll("{{favicon_link}}", buildFaviconLink(assetPrefix))
     .replaceAll("{{content}}", content)
@@ -417,6 +457,7 @@ function absolutizeHtmlUrls(html, siteOrigin, pageSegments, entryTopLevelSegment
   const withAttributes = tokenized.replace(
     /\b(href|src|poster|action)\s*=\s*(["'])(.*?)\2/gis,
     (_match, attribute, quote, value) => {
+      if (attribute === "href" && value.startsWith("#")) return _match;
       const absolute = escapeHtml(absolutizeUrl(value, siteOrigin, pageSegments, entryTopLevelSegments));
       return `${attribute}=${quote}${absolute}${quote}`;
     },
@@ -494,23 +535,11 @@ function assetPrefixForSpecialPage() {
   return '../'.repeat(siteConfig.entryUrlPrefix.split("/").length + 1);
 }
 
-function buildEntryHeading(entry) {
-  if (entry.segments.length < 2) {
-    return escapeHtml(entry.title);
-  }
-
-  const items = entry.segments.map((segment, index) => {
-    const label = escapeHtml(segment);
-
-    if (index === entry.segments.length - 1) {
-      return label;
-    }
-
-    const href = relativeEntryHref(entry.segments, entry.segments.slice(0, index + 1));
-    return `<a href="${href}">${label}</a>`;
-  });
-
-  return items.join("<span aria-hidden=\"true\"> / </span>");
+function buildParentLinks(segments) {
+  return segments.slice(0, -1).map((segment, index) => {
+    const href = relativeEntryHref(segments, segments.slice(0, index + 1));
+    return `<span aria-hidden="true"> / </span><a href="${href}">${escapeHtml(segment)}</a>`;
+  }).join("");
 }
 
 function* walkEntries(entries) {
@@ -701,7 +730,7 @@ async function renderAllEntries(template, entries, entryTopLevelSegments) {
   for (const entry of walkEntries(entries)) {
     const { html, categories } = await renderEntry(entry);
     const sourcePath = `entries/${entry.segments.join("/")}/index.md`;
-    const page = renderPage(template, entry.title, html, buildEditUrl(sourcePath), entry.segments, assetPrefixForEntry(entry), buildEntryHeading(entry), entryTopLevelSegments);
+    const page = renderPage(template, entry.title, html, buildEditUrl(sourcePath), entry.segments, assetPrefixForEntry(entry), escapeHtml(entry.segments.at(-1)), entryTopLevelSegments);
     const entryOutDir = path.join(buildOutDir, siteConfig.entryUrlPrefix, ...entry.segments);
     await fs.mkdir(entryOutDir, { recursive: true });
     await fs.writeFile(path.join(entryOutDir, "index.html"), page, "utf8");

@@ -13,15 +13,13 @@
 
 # <sup style="font-size: small;">米凛的</sup>NixOS中文维基
 
-[NixOS](https://wikipedia.org/wiki/NixOS)一个基于[Nix包管理器](https://wikipedia.org/wiki/Nix_(package_manager))的[GNU/Linux](https://wikipedia.org/wiki/GNU/Linux)发行版，具有独特的包管理和系统配置方式。
+[NixOS](https://wikipedia.org/wiki/NixOS)是一个基于[Nix包管理器](https://wikipedia.org/wiki/Nix_(package_manager))的[GNU/Linux](https://wikipedia.org/wiki/GNU/Linux)发行版，具有独特的包管理和系统配置方式。
 
 ## 词条
 
 你可以用`Control + F`来快速的搜索。
 
 {{entries}}
-
-<div style="opacity: 0.7;" >
 
 没有你想要的词条？何不动手新建：
 
@@ -50,5 +48,3 @@ echo "$(curl -s https://yet.nixoscn.org/l)"
 > 注意：[`nixos-cn.org`](https://nixos-cn.org) 为另一个网站。本站点独立于NixOS基金会以及NixOS中文运行。本站旨在提供方便NixOS用户的内容。
 
 {{BadgeWithShare}}
-
-</div>

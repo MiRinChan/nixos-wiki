@@ -52,19 +52,25 @@
         return root.children;
     }
 
-    function buildTreeInner(nodes) {
+    function buildTreeInner(nodes, prefix = "toc-tree") {
         let html = "";
-        for (const node of nodes) {
+        for (const [index, node] of nodes.entries()) {
+            const id = `${prefix}-${index}`;
             const hasChildren = node.children.length > 0;
             html += `<li${hasChildren ? ' class="collapsed"' : ""}>`;
-            html += `<a href="#${escapeHtml(node.id)}">${escapeHtml(node.text)}</a>`;
+            html += `<a href="#${encodeURIComponent(node.id)}">${escapeHtml(node.text)}</a>`;
             if (hasChildren) {
-                html += `<button type="button" class="toc-toggle" aria-label="展开/折叠"></button>`;
-                html += `<ul>${buildTreeInner(node.children)}</ul>`;
+                html += `<button type="button" class="toc-toggle" aria-label="${escapeHtml(node.text)}的子目录" aria-expanded="false" aria-controls="${id}"></button>`;
+                html += `<ul id="${id}">${buildTreeInner(node.children, id)}</ul>`;
             }
             html += "</li>";
         }
         return html;
+    }
+
+    function setBranch(toggle, expanded) {
+        toggle.closest("li").classList.toggle("collapsed", !expanded);
+        toggle.setAttribute("aria-expanded", String(expanded));
     }
 
     function setTocCollapsed(collapsed) {
@@ -96,9 +102,9 @@
             return;
         }
 
-        const headingElements = document.querySelectorAll(
+        const headingElements = Array.from(document.querySelectorAll(
             "#wiki-content h2, #wiki-content h3, #wiki-content h4, #wiki-content h5, #wiki-content h6",
-        );
+        )).filter((el) => el.id && el.textContent.trim());
 
         if (headingElements.length === 0) {
             toc.hidden = true;
@@ -115,7 +121,6 @@
         collapseToggle.type = "button";
         collapseToggle.className = "toc-collapse-toggle";
         collapseToggle.textContent = "目录";
-        collapseToggle.setAttribute("aria-label", "展开/折叠目录");
         header.appendChild(collapseToggle);
 
         const treeElement = document.createElement("ul");
@@ -123,7 +128,9 @@
         treeElement.innerHTML = buildTreeInner(tree);
         treeElement.addEventListener("click", function (event) {
             const toggle = event.target.closest(".toc-toggle");
-            if (toggle) toggle.closest("li").classList.toggle("collapsed");
+            if (!toggle) return;
+            setBranch(toggle, toggle.getAttribute("aria-expanded") !== "true");
+            updateHighlight();
         });
 
         collapseToggle.setAttribute("aria-controls", treeElement.id);
@@ -138,28 +145,33 @@
         const linkMap = new Map();
         for (const a of toc.querySelectorAll("a")) {
             const id = a.getAttribute("href")?.replace(/^#/, "");
-            if (id) linkMap.set(id, a);
+            if (id) linkMap.set(decodeURIComponent(id), a);
         }
 
-        function expandAncestors(el) {
-            let current = el;
-            while (current && current !== toc) {
-                if (current.tagName === "LI") current.classList.remove("collapsed");
-                current = current.parentElement;
+        // Changing aria-expanded during scrolling can interrupt Orca Say All.
+        // Mark the nearest visible section without changing the reader's choices.
+        function visibleSection(link) {
+            let parent = link?.parentElement.parentElement;
+            while (parent && parent !== toc) {
+                if (parent.matches("li.collapsed")) link = parent.querySelector(":scope > a");
+                parent = parent.parentElement;
             }
+            return link;
         }
 
         let currentActiveLink = null;
         function setActiveLink(activeLink) {
             if (currentActiveLink === activeLink) return;
-            if (currentActiveLink) currentActiveLink.classList.remove("active");
-            if (activeLink) activeLink.classList.add("active");
+            currentActiveLink?.removeAttribute("aria-current");
+            activeLink?.setAttribute("aria-current", "location");
             currentActiveLink = activeLink;
-            if (activeLink && !programmaticScroll) expandAncestors(activeLink);
         }
 
         function findActiveHeadingEl() {
             const threshold = window.innerHeight * 0.25 + 4;
+            if (window.scrollY > 0 && window.scrollY + innerHeight >= document.documentElement.scrollHeight - 1) {
+                return headingElements.at(-1);
+            }
             let active = null;
             for (const el of headingElements) {
                 if (el.getBoundingClientRect().top <= threshold) active = el;
@@ -169,9 +181,7 @@
 
         function updateHighlight() {
             const el = findActiveHeadingEl();
-            if (!el) return;
-            const link = linkMap.get(el.id);
-            if (link) setActiveLink(link);
+            setActiveLink(el ? visibleSection(linkMap.get(el.id)) : null);
         }
 
         let scrollRAF = null;

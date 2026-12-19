@@ -57,7 +57,7 @@
       highlightTimer = null;
     }, 7000);
 
-    if (!hlCtx) return;
+    if (!hlCtx || reduceMotionMQ.matches) return;
     hlTarget = target;
     if (hlRAF) cancelAnimationFrame(hlRAF);
     const duration = 7000;
@@ -135,12 +135,51 @@
     }
   }
 
+  function fragmentFocusTarget(target) {
+    if (target.matches("h1,h2,h3,h4,h5,h6") && target.childNodes.length === 1 &&
+        target.firstElementChild?.matches("a[href]")) return target.firstElementChild;
+
+    // Orca reads only the list marker when focus lands on a footnote's <li>.
+    if (!target.matches("[data-footnotes] > ol > li")) return target;
+    const paragraph = target.querySelector(":scope > p:first-child");
+    if (!paragraph) return target;
+
+    if (paragraph.hasAttribute("aria-labelledby")) return paragraph;
+    const nodes = [];
+    for (const node of paragraph.childNodes) {
+      if (node.matches?.("[data-footnote-backref]")) break;
+      nodes.push(node);
+    }
+    const content = nodes.filter(node => node.nodeType === Node.ELEMENT_NODE || node.textContent.trim());
+    if (!content.length) return target;
+    if (content.length === 1 && content[0].matches?.("a[href]")) return content[0];
+
+    // Orca can repeat a plain aria-label and omit inline code. Reference the
+    // original text, excluding the return links, and preserve the inline markup.
+    const text = document.createElement("span");
+    text.id = "wiki-note-" + target.id;
+    text.append(...nodes);
+    paragraph.prepend(text);
+    paragraph.setAttribute("role", "note");
+    paragraph.setAttribute("aria-labelledby", text.id);
+    return paragraph;
+  }
+
   function scrollToHash(hash) {
     if (!hash || hash === "#") return;
     const id = decodeHash(hash);
     if (!id) return;
     const target = document.getElementById(id);
-    if (!target) return;
+    if (!target) return false;
+
+    for (let parent = target.parentElement; parent; parent = parent.parentElement) {
+      if (parent.tagName === "DETAILS") parent.open = true;
+    }
+    const focusTarget = fragmentFocusTarget(target);
+    if (!focusTarget.matches("a[href], button, input, select, textarea, [tabindex]")) {
+      focusTarget.tabIndex = -1;
+    }
+    focusTarget.focus({ preventScroll: true });
 
     const top = clampScrollTop(
       target.getBoundingClientRect().top +
@@ -158,7 +197,8 @@
       top,
       behavior: reduceMotionMQ.matches ? "auto" : "smooth",
     });
-    highlightTarget(target);
+    if (!target.matches("main")) highlightTarget(target);
+    return true;
   }
 
   window.wikiScrollToHash = scrollToHash;
@@ -191,12 +231,27 @@
       url.search !== location.search
     ) return;
 
+    if (!document.getElementById(decodeHash(url.hash))) return;
     e.preventDefault();
-    history.pushState(null, "", url.hash);
+    if (location.hash !== url.hash) {
+      history.replaceState({ ...history.state, scrollX, scrollY,
+        linkIndex: Array.prototype.indexOf.call(document.links, link),
+        linkHref: link.href,
+      }, "");
+      history.pushState({}, "", url.hash);
+    }
     scrollToHash(url.hash);
   });
 
   if (location.hash) {
-    scrollToHash(location.hash);
+    // Native fragment navigation can reset focus after DOMContentLoaded.
+    const initialHash = location.hash;
+    window.addEventListener("load", () => requestAnimationFrame(() => {
+      const target = document.getElementById(decodeHash(initialHash));
+      if (location.hash !== initialHash || !target) return;
+      if (document.activeElement === document.body || target.contains(document.activeElement)) {
+        scrollToHash(initialHash);
+      }
+    }), { once: true });
   }
 })();

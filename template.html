@@ -38,11 +38,14 @@
   </head>
   <body>
     <a class="skip-link" href="#wiki-content">跳到正文</a>
-    <div id="wiki-progress" hidden></div>
-    <h1 class="autoInject">{{site_link}} / {{heading}}</h1>
+    <div id="wiki-progress" aria-hidden="true" hidden></div>
+    <header class="autoInject">
+      <nav aria-label="当前位置">{{site_link}}{{parents}}</nav>
+      <h1 tabindex="-1">{{heading}}</h1>
+    </header>
     <hr class="autoInject" />
-    <nav id="toc" class="toc"></nav>
-    <main id="wiki-content"><article>{{content}}</article></main>
+    <nav id="toc" class="toc" aria-label="文章目录" hidden></nav>
+    <main id="wiki-content" tabindex="-1" aria-label="正文"><article>{{content}}</article></main>
     {{footer_html}}
   </body>
 </html>

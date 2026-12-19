@@ -75,7 +75,7 @@ export const siteConfig = {
   entryUrlPrefix: readPathPrefixEnv("WIKI_ENTRY_URL_PREFIX", "wiki"),
   editUrlTemplate: readOptionalPathEnv("WIKI_EDIT_URL_TEMPLATE", "https://github.com/MiRinChan/nixos-wiki/edit/main/{encodedPath}"),
   editLinkLabel: readEnv("WIKI_EDIT_LINK_LABEL", "前往 GitHub 编辑此页"),
-  faviconPath: readOptionalPathEnv("WIKI_FAVICON_PATH", "photo_2026-05-14_19-41-31.jpg"),
+  faviconPath: readOptionalPathEnv("WIKI_FAVICON_PATH", "favicon.ico"),
   cname: readOptionalPathEnv("WIKI_CNAME", "nixoscn.org"),
 };
 export const defaultFooterHtml = "CC-BY-SA 4.0许可证授权，但禁止在所有 MediaWiki 程序中复制和分发。";

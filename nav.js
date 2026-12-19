@@ -22,6 +22,41 @@
         for (const block of content.querySelectorAll("pre, .table-scroll")) blocks.observe(block);
     }
     observeBlocks();
+    // Direct visits and AJAX navigation share one pinned, integrity-checked script.
+    let mermaidReady;
+    function loadMermaid() {
+        return new Promise((resolve, reject) => {
+            const script = document.createElement("script");
+            script.src = "https://cdn.jsdelivr.net/npm/mermaid@11.15.0/dist/mermaid.min.js";
+            script.integrity = "sha384-yQ4mmBBT+vhTAwjFH0toJXNYJ6O4usWnt6EPIdWwrRvx2V/n5lXuDZQwQFeSFydF";
+            script.crossOrigin = "anonymous";
+            script.referrerPolicy = "no-referrer";
+            script.onload = () => resolve(window.mermaid);
+            script.onerror = () => {
+                script.remove();
+                mermaidReady = null;
+                reject(new Error("Could not load Mermaid"));
+            };
+            document.head.append(script);
+        }).then((mermaid) => {
+            mermaid.initialize({ startOnLoad: false, theme: "default" });
+            return mermaid;
+        });
+    }
+
+    async function renderDiagrams() {
+        const nodes = content.querySelectorAll("pre.mermaid");
+        if (!nodes.length) return;
+        try {
+            mermaidReady ??= loadMermaid();
+            const mermaid = await mermaidReady;
+            if (nodes[0].isConnected) await mermaid.run({ nodes });
+        } catch {
+            // Leave the source readable if the optional renderer is unavailable.
+        }
+    }
+    void renderDiagrams();
+
     const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
     let navToken = 0;
@@ -179,16 +214,7 @@
 
         if (typeof window.wikiRebuildToc === "function") window.wikiRebuildToc();
 
-        if (window.mermaid && typeof window.mermaid.run === "function") {
-            try {
-                await Promise.resolve(
-                    window.mermaid.run({ querySelector: "#wiki-content .mermaid" }),
-                );
-            } catch (err) {
-                /* mermaid render failure is non-fatal */
-            }
-        }
-        if (token !== navToken) return;
+        void renderDiagrams();
 
         applyScroll(historyUrl, savedPosition);
         finishProgress();

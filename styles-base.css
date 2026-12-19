@@ -209,7 +209,7 @@ a:visited {
   }
 }
 
-input {
+input:not([type="submit"]) {
   /* layout */
   display: inline-block;
 
@@ -232,7 +232,8 @@ input {
   caret-color: #0a84ff;
 }
 
-button {
+button,
+input[type="submit"] {
   /* layout */
   display: inline-block;
   margin: 0;
@@ -249,7 +250,8 @@ button {
   box-sizing: border-box;
 }
 
-button:active {
+button:active,
+input[type="submit"]:active {
   background-color: color-mix(in oklab, var(--btn-bg) 85%, white 15%); 
   @media (prefers-color-scheme: dark) {
     background-color: color-mix(in oklab, var(--btn-bg) 85%, black 15%);
@@ -257,23 +259,58 @@ button:active {
 }
 
 /* input :focus — blue outline as seen in photo */
-input:focus {
+input:not([type="submit"]):focus {
   border-color: #0a84ff; /* -apple-system-blue */
   box-shadow: 0 0 0 3px rgba(10, 132, 255, 0.25);
 }
 
 @media (prefers-color-scheme: dark) {
-  input {
+  input:not([type="submit"]) {
     color: #e6edf3;
     background-color: #161b22;
     border-color: #828c98;
   }
 
-  button {
+  button,
+  input[type="submit"] {
     color: #e6edf3;
     border-color: #828c98;
     --btn-bg: #21262d;
   }
+}
+
+#newEntryForm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5em;
+}
+
+/* Text browsers can show the example even without placeholder support. */
+#newEntryForm label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+#newEntryInput {
+  inline-size: 20em;
+  min-block-size: 24px;
+  font-size: 0.7em;
+}
+
+#newEntryInput::placeholder {
+  color: color-mix(in srgb, currentColor 75%, transparent);
+  opacity: 1;
+}
+
+#newEntryForm input[type="submit"] {
+  appearance: none;
+  font-size: 0.64em;
+  min-block-size: 24px;
 }
 
 /* Skip link — visually hidden until focused via keyboard */

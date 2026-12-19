@@ -212,7 +212,6 @@ function buildFaviconLink(assetPrefix) {
 
   return `<link
       rel="icon"
-      type="image/x-icon"
       href="${escapeHtml(href)}"
     />`;
 }

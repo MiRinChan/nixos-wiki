@@ -49,7 +49,7 @@ Deno.test("homepage controls work without JavaScript", async () => {
   const html = await fs.readFile(path.join(root, "out/index.html"), "utf8");
   assert(html.includes('<form id="newEntryForm" action="https://github.com/MiRinChan/nixos-wiki/new/main/entries" method="get" target="_blank" rel="noopener">'));
   assert(html.includes('<label for="newEntryInput">词条路径（例如 Example/index.md）</label>'));
-  assert(html.includes('<input id="newEntryInput" name="filename" required />'));
-  assert(html.includes('<button type="submit">在 GitHub 新建词条（在新标签页打开）</button>'));
+  assert(html.includes('<input id="newEntryInput" name="filename" placeholder="词条路径（例如 Example/index.md）" required />'));
+  assert(html.includes('<input type="submit" value="在 GitHub 新建词条" aria-label="在 GitHub 新建词条（在新标签页打开）" />'));
   assert(!html.includes("encodedEntryName"), "the form should not depend on a script-only submission path");
 });

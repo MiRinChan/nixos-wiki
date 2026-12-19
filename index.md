@@ -5,10 +5,11 @@
 </style>
 
 <img
-  src="photo_2026-05-14_19-41-31.jpg"
+  src="logo-300.jpg"
   alt="NixOS Logo"
   align='right'
-  width="100px"
+  width="100"
+  height="100"
 />
 
 # <span style="font-size: small; vertical-align: super;">米凛的</span>NixOS中文维基
